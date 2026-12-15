@@ -52,6 +52,8 @@ type MedicalRecordForm struct {
 	DiagnosisCode     string           `json:"diagnosis_code"`
 	DiagnosisName     string           `json:"diagnosis_name"`
 	NextVisitStatus   string           `json:"next_visit_status"`
+	SaveAsTemplate    bool             `json:"save_as_template"`
+	TemplateName      string           `json:"template_name"`
 	Diagnoses         []DiagnosisInput `json:"diagnoses"`
 }
 
@@ -158,11 +160,54 @@ func Create(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	patientHistory := []models.MedicalRecord{}
+	if selectedPatient != nil {
+		patientHistory, err = model.Query[models.MedicalRecord]().
+			Where("clinic_id", "=", *user.CurrentClinicID).
+			Where("patient_id", "=", selectedPatient.ID).
+			OrderByDesc("id").
+			Limit(20).
+			Get(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+	}
+
+	medications, err := model.Query[models.Medication]().
+		Where("clinic_id", "=", *user.CurrentClinicID).
+		OrderBy("brand_name").
+		Limit(200).
+		Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	procedures, err := model.Query[models.Procedure]().
+		Where("clinic_id", "=", *user.CurrentClinicID).
+		OrderBy("name").
+		Limit(200).
+		Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	diagnoses, err := model.Query[models.Diagnosis]().
+		OrderBy("code").
+		Limit(500).
+		Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("medical-records/Create", inertia.Props{
-		"visit":     selectedVisit,
-		"patient":   selectedPatient,
-		"patients":  patients,
-		"templates": templates,
+		"visit":          selectedVisit,
+		"patient":        selectedPatient,
+		"patients":       patients,
+		"templates":      templates,
+		"patientHistory": patientHistory,
+		"medications":    medications,
+		"procedures":     procedures,
+		"diagnoses":      diagnoses,
 	})
 }
 
@@ -240,6 +285,19 @@ func Store(r *web.Request) *web.Response {
 	})
 	if err != nil {
 		return web.Fail(err)
+	}
+
+	if form.SaveAsTemplate && strings.TrimSpace(form.TemplateName) != "" {
+		tpl := models.SoapTemplate{
+			ClinicID:   *user.CurrentClinicID,
+			UserID:     &user.ID,
+			Name:       strings.TrimSpace(form.TemplateName),
+			Subjective: optStr(form.Anamnesis),
+			Objective:  optStr(form.PhysicalExam),
+			Assessment: optStr(form.Assessment),
+			Plan:       optStr(form.Plan),
+		}
+		_ = model.Create(r, &tpl)
 	}
 
 	inertia.Flash(r, "status", "Rekam medis berhasil disimpan.")

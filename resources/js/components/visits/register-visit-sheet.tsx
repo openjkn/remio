@@ -26,7 +26,6 @@ import { Separator } from '@/components/ui/separator';
 import {
     Sheet,
     SheetContent,
-    SheetDescription,
     SheetFooter,
     SheetHeader,
     SheetTitle,
@@ -156,10 +155,6 @@ export function RegisterVisitSheet({
             <SheetContent side="right" className="overflow-y-auto sm:max-w-lg">
                 <SheetHeader>
                     <SheetTitle>Pendaftaran Pasien</SheetTitle>
-                    <SheetDescription>
-                        Cari pasien lama berdasarkan No. RM, nama, atau alamat, atau isi form untuk
-                        mendaftarkan pasien baru sekaligus ke antrian.
-                    </SheetDescription>
                 </SheetHeader>
 
                 <form onSubmit={handleSubmit} className="flex flex-1 flex-col gap-4 px-4 pb-6">
@@ -232,26 +227,26 @@ export function RegisterVisitSheet({
                     <Separator />
 
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-sm font-medium">
-                            {selectedPatient ? 'Data Pasien Lama' : 'Data Pasien Baru'}
-                        </p>
                         {selectedPatient ? (
-                            <div className="flex items-center gap-2">
-                                <Badge variant="default">Pasien Lama &middot; {selectedPatient.mr}</Badge>
+                            <div className="flex w-full items-center justify-between gap-2">
+                                <Badge variant="default">{selectedPatient.mr}</Badge>
                                 <Button
                                     type="button"
                                     variant="ghost"
                                     size="xs"
                                     onClick={() => handlePatientChange(null)}
                                 >
-                                    Reset ke Pasien Baru
+                                    Reset
                                 </Button>
                             </div>
                         ) : (
-                            <Badge variant="outline">
-                                <UserPlus className="mr-1 size-3" />
-                                Pasien Baru
-                            </Badge>
+                            <>
+                                <p className="text-sm font-medium">Data Pasien Baru</p>
+                                <Badge variant="outline">
+                                    <UserPlus className="mr-1 size-3" />
+                                    Pasien Baru
+                                </Badge>
+                            </>
                         )}
                     </div>
 

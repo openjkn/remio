@@ -22,8 +22,9 @@ import (
 )
 
 type VisitFilter struct {
-	Stage string `query:"stage"`
-	Date  string `query:"date"`
+	Stage string `json:"stage"`
+	Date  string `json:"date"`
+	Q     string `json:"q"`
 }
 
 type StoreVisit struct {
@@ -66,24 +67,60 @@ func Index(r *web.Request) *web.Response {
 	}
 	stage := strings.TrimSpace(filters.Stage)
 	if stage == "" {
-		stage = "all"
+		stage = models.VisitStatusQueued
 	}
+	q := strings.TrimSpace(filters.Q)
 
-	query := model.Query[models.Visit]().
+	baseQuery := model.Query[models.Visit]().
 		Where("clinic_id", "=", *user.CurrentClinicID).
-		Where("visit_date", "=", visitDate)
+		Where("visit_date", "=", visitDate).
+		Where("status", "!=", models.VisitStatusCancelled)
 
-	if stage != "all" {
-		query = query.Where("status", "=", stage)
+	if q != "" {
+		like := "%" + q + "%"
+		matchingPatients, err := model.Query[models.Patient]().
+			Where("clinic_id", "=", *user.CurrentClinicID).
+			WhereGroup(func(g *model.Builder[models.Patient]) *model.Builder[models.Patient] {
+				return g.Where("name", "ILIKE", like).OrWhere("mr", "ILIKE", like)
+			}).
+			Get(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if len(matchingPatients) == 0 {
+			baseQuery = baseQuery.Where("id", "=", -1)
+		} else {
+			ids := make([]any, 0, len(matchingPatients))
+			for _, p := range matchingPatients {
+				ids = append(ids, p.ID)
+			}
+			baseQuery = baseQuery.WhereIn("patient_id", ids)
+		}
 	}
 
-	visits, err := query.
+	allVisitsForDay, err := baseQuery.
 		With("patient", "doctor").
 		OrderBy("queue_number").
 		OrderBy("id").
 		Get(r)
 	if err != nil {
 		return web.Fail(err)
+	}
+
+	statusCounts := map[string]int{
+		"all":                       len(allVisitsForDay),
+		models.VisitStatusQueued:    0,
+		models.VisitStatusExamining: 0,
+		models.VisitStatusPharmacy:  0,
+		models.VisitStatusBilling:   0,
+		models.VisitStatusCompleted: 0,
+	}
+	visits := make([]models.Visit, 0, len(allVisitsForDay))
+	for _, v := range allVisitsForDay {
+		statusCounts[v.Status]++
+		if stage == "all" || v.Status == stage {
+			visits = append(visits, v)
+		}
 	}
 
 	patients, err := model.Query[models.Patient]().
@@ -105,12 +142,14 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("visits/Index", inertia.Props{
-		"visits":   visits,
-		"patients": patients,
-		"members":  members,
+		"visits":       visits,
+		"patients":     patients,
+		"members":      members,
+		"statusCounts": statusCounts,
 		"filters": map[string]string{
 			"stage": stage,
 			"date":  visitDate,
+			"q":     q,
 		},
 	})
 }

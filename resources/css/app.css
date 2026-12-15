@@ -63,7 +63,7 @@
 
 :root {
     --background:
-        oklch(1 0 0);
+        oklch(0.985 0.002 247.858);
     --foreground:
         oklch(0.141 0.005 285.823);
     --card:
@@ -83,19 +83,19 @@
     --secondary-foreground:
         oklch(0.21 0.006 285.885);
     --muted:
-        oklch(0.967 0.001 286.375);
+        oklch(0.935 0.006 247.858);
     --muted-foreground:
-        oklch(0.552 0.016 285.938);
+        oklch(0.50 0.016 247.858);
     --accent:
-        oklch(0.967 0.001 286.375);
+        oklch(0.955 0.006 247.858);
     --accent-foreground:
         oklch(0.21 0.006 285.885);
     --destructive:
         oklch(0.577 0.245 27.325);
     --border:
-        oklch(0.92 0.004 286.32);
+        oklch(0.89 0.006 247.858);
     --input:
-        oklch(0.92 0.004 286.32);
+        oklch(0.96 0.003 247.858);
     --ring:
         oklch(0.705 0.015 286.067);
     --chart-1:

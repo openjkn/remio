@@ -1,11 +1,29 @@
 import { Link, router } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import {
+    ChevronLeft,
+    ChevronRight,
+    Eye,
+    Plus,
+    Search,
+    Stethoscope,
+    Trash2,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ButtonGroup } from '@/components/ui/button-group';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { DatePicker } from '@/components/ui/date-picker';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import {
     Table,
     TableBody,
@@ -22,9 +40,11 @@ interface VisitsIndexProps {
     visits: Visit[];
     patients: Patient[];
     members: ClinicMember[];
+    statusCounts: Record<string, number>;
     filters: {
         stage: string;
         date: string;
+        q: string;
     };
 }
 
@@ -46,23 +66,56 @@ const statusLabel: Record<string, string> = {
     cancelled: 'Dibatalkan',
 };
 
-const nextAction: Record<string, { next: string; label: string }> = {
-    queued: { next: 'examining', label: 'Periksa' },
-    examining: { next: 'pharmacy', label: 'Ke Farmasi' },
-    pharmacy: { next: 'billing', label: 'Ke Kasir' },
-    billing: { next: 'completed', label: 'Selesai' },
-};
+function shiftYMD(ymd: string, deltaDays: number): string {
+    const parts = ymd.split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) {
+        return ymd;
+    }
+    const dt = new Date(parts[0], parts[1] - 1, parts[2] + deltaDays);
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, '0');
+    const d = String(dt.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
 
-export default function VisitsIndex({ visits, patients, members, filters }: VisitsIndexProps) {
+export default function VisitsIndex({
+    visits,
+    patients,
+    members,
+    statusCounts = {},
+    filters,
+}: VisitsIndexProps) {
     const [registerSheetOpen, setRegisterSheetOpen] = useState(false);
+    const [searchText, setSearchText] = useState(filters.q ?? '');
+    const isFirstRender = useRef(true);
 
-    function changeFilter(nextStage: string, nextDate: string) {
+    function changeFilter(nextStage: string, nextDate: string, nextQ: string = searchText) {
         router.get(
             '/visits',
-            { stage: nextStage, date: nextDate },
+            { stage: nextStage, date: nextDate, q: nextQ },
             { preserveState: true, replace: true },
         );
     }
+
+    useEffect(() => {
+        if (isFirstRender.current) {
+            isFirstRender.current = false;
+            return;
+        }
+        const timer = window.setTimeout(() => {
+            if (searchText !== (filters.q ?? '')) {
+                changeFilter(filters.stage, filters.date, searchText);
+            }
+        }, 250);
+        return () => window.clearTimeout(timer);
+    }, [searchText]);
+
+    const statusItems = stageTabs.map((tab) => ({
+        value: tab.key,
+        label: `${tab.label} (${statusCounts[tab.key] ?? 0})`,
+        count: statusCounts[tab.key] ?? 0,
+        text: tab.label,
+    }));
 
     return (
         <AppLayout
@@ -89,24 +142,73 @@ export default function VisitsIndex({ visits, patients, members, filters }: Visi
                 <Card>
                     <CardHeader className="space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div className="flex flex-wrap gap-1.5">
-                                {stageTabs.map((tab) => (
-                                    <Button
-                                        key={tab.key}
-                                        size="xs"
-                                        variant={filters.stage === tab.key ? 'default' : 'outline'}
-                                        onClick={() => changeFilter(tab.key, filters.date)}
-                                    >
-                                        {tab.label}
-                                    </Button>
-                                ))}
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Select
+                                    items={statusItems}
+                                    value={filters.stage}
+                                    onValueChange={(val) =>
+                                        changeFilter(val ?? 'all', filters.date, searchText)
+                                    }
+                                >
+                                    <SelectTrigger className="w-48" aria-label="Filter status">
+                                        <SelectValue placeholder="Pilih status" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectGroup>
+                                            {statusItems.map((item) => (
+                                                <SelectItem key={item.value} value={item.value}>
+                                                    <span>
+                                                        {item.text}{' '}
+                                                        <strong className="font-bold">({item.count})</strong>
+                                                    </span>
+                                                </SelectItem>
+                                            ))}
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
+
+                                <InputGroup className="w-64">
+                                    <InputGroupAddon align="inline-start">
+                                        <Search className="size-4 text-muted-foreground" />
+                                    </InputGroupAddon>
+                                    <InputGroupInput
+                                        type="search"
+                                        value={searchText}
+                                        onChange={(e) => setSearchText(e.target.value)}
+                                        placeholder="Cari nama atau No. RM..."
+                                    />
+                                </InputGroup>
                             </div>
-                            <Input
-                                type="date"
-                                className="w-auto"
-                                value={filters.date}
-                                onChange={(e) => changeFilter(filters.stage, e.target.value)}
-                            />
+
+                            <ButtonGroup>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    title="Hari sebelumnya"
+                                    onClick={() =>
+                                        changeFilter(filters.stage, shiftYMD(filters.date, -1))
+                                    }
+                                >
+                                    <ChevronLeft className="size-4" />
+                                </Button>
+                                <DatePicker
+                                    value={filters.date}
+                                    onChange={(nextDate) => changeFilter(filters.stage, nextDate)}
+                                    className="w-40 justify-center"
+                                />
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    title="Hari berikutnya"
+                                    onClick={() =>
+                                        changeFilter(filters.stage, shiftYMD(filters.date, 1))
+                                    }
+                                >
+                                    <ChevronRight className="size-4" />
+                                </Button>
+                            </ButtonGroup>
                         </div>
                     </CardHeader>
                     <CardContent>
@@ -133,8 +235,6 @@ export default function VisitsIndex({ visits, patients, members, filters }: Visi
                                     </TableRow>
                                 ) : (
                                     visits.map((visit) => {
-                                        const action = nextAction[visit.status];
-
                                         return (
                                             <TableRow key={visit.id}>
                                                 <TableCell className="font-semibold">
@@ -162,7 +262,7 @@ export default function VisitsIndex({ visits, patients, members, filters }: Visi
                                                     </Badge>
                                                 </TableCell>
                                                 <TableCell className="text-right">
-                                                    <div className="flex justify-end gap-2">
+                                                    <div className="flex justify-end gap-1.5">
                                                         {(visit.status === 'queued' ||
                                                             visit.status === 'examining') && (
                                                             <Button
@@ -174,45 +274,48 @@ export default function VisitsIndex({ visits, patients, members, filters }: Visi
                                                                     />
                                                                 }
                                                             >
-                                                                Periksa SOAP
+                                                                <Stethoscope className="mr-1 size-3.5" />
+                                                                Proses RM
                                                             </Button>
                                                         )}
                                                         {visit.status === 'billing' && (
                                                             <Button
                                                                 size="xs"
                                                                 nativeButton={false}
-                                                                render={
-                                                                    <Link
-                                                                        href={`/invoices/create`}
-                                                                    />
-                                                                }
+                                                                render={<Link href="/invoices/create" />}
                                                             >
                                                                 Bayar / Invoice
                                                             </Button>
                                                         )}
-                                                        {action && (
+                                                        {visit.patient && (
                                                             <Button
-                                                                size="xs"
-                                                                variant="outline"
-                                                                onClick={() =>
-                                                                    router.patch(
-                                                                        `/visits/${visit.id}/status`,
-                                                                        { status: action.next },
-                                                                    )
+                                                                size="icon-xs"
+                                                                variant="ghost"
+                                                                title="Lihat pasien"
+                                                                nativeButton={false}
+                                                                render={
+                                                                    <Link href={`/patients/${visit.patient.id}`} />
                                                                 }
                                                             >
-                                                                {action.label}
+                                                                <Eye className="size-3.5" />
                                                             </Button>
                                                         )}
                                                         {visit.status === 'queued' && (
                                                             <Button
-                                                                size="xs"
+                                                                size="icon-xs"
                                                                 variant="ghost"
-                                                                onClick={() =>
-                                                                    router.delete(`/visits/${visit.id}`)
-                                                                }
+                                                                title="Hapus antrian"
+                                                                onClick={() => {
+                                                                    if (
+                                                                        confirm(
+                                                                            'Apakah Anda yakin akan menghapus antrian ini?',
+                                                                        )
+                                                                    ) {
+                                                                        router.delete(`/visits/${visit.id}`);
+                                                                    }
+                                                                }}
                                                             >
-                                                                Hapus
+                                                                <Trash2 className="size-3.5 text-destructive" />
                                                             </Button>
                                                         )}
                                                     </div>
