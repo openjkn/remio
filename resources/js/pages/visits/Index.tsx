@@ -1,13 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import {
-    ChevronLeft,
-    ChevronRight,
-    Eye,
-    Plus,
-    Search,
-    Stethoscope,
-    Trash2,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, Plus, Search, Stethoscope, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
@@ -16,22 +8,8 @@ import { ButtonGroup } from '@/components/ui/button-group';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-picker';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
-import {
-    Select,
-    SelectContent,
-    SelectGroup,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { RegisterNewPatientSheet } from '@/components/visits/register-new-patient-sheet';
 import { RegisterVisitSheet } from '@/components/visits/register-visit-sheet';
 import { AppLayout } from '@/layouts/app/app-layout';
@@ -79,24 +57,14 @@ function shiftYMD(ymd: string, deltaDays: number): string {
     return `${y}-${m}-${d}`;
 }
 
-export default function VisitsIndex({
-    visits,
-    patients,
-    members,
-    statusCounts = {},
-    filters,
-}: VisitsIndexProps) {
+export default function VisitsIndex({ visits, patients, members, statusCounts, filters }: VisitsIndexProps) {
     const [registerSheetOpen, setRegisterSheetOpen] = useState(false);
     const [newPatientSheetOpen, setNewPatientSheetOpen] = useState(false);
     const [searchText, setSearchText] = useState(filters.q ?? '');
     const isFirstRender = useRef(true);
 
     function changeFilter(nextStage: string, nextDate: string, nextQ: string = searchText) {
-        router.get(
-            '/visits',
-            { stage: nextStage, date: nextDate, q: nextQ },
-            { preserveState: true, replace: true },
-        );
+        router.get('/visits', { stage: nextStage, date: nextDate, q: nextQ }, { preserveState: true, replace: true });
     }
 
     useEffect(() => {
@@ -130,27 +98,17 @@ export default function VisitsIndex({
     const stageTitle = stageTitles[filters.stage] ?? 'Pendaftaran';
 
     return (
-        <AppLayout
-            title={stageTitle}
-            breadcrumbs={[{ title: stageTitle }]}
-        >
+        <AppLayout title={stageTitle} breadcrumbs={[{ title: stageTitle }]}>
             <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-2xl font-semibold tracking-tight">
-                            {stageTitle}
-                        </h1>
+                        <h1 className="text-2xl font-semibold tracking-tight">{stageTitle}</h1>
                         <p className="text-sm text-muted-foreground">
-                            Alur pelayanan pasien: Antri &rarr; Diperiksa &rarr; Farmasi &rarr;
-                            Kasir &rarr; Selesai.
+                            Alur pelayanan pasien: Antri &rarr; Diperiksa &rarr; Farmasi &rarr; Kasir &rarr; Selesai.
                         </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => setRegisterSheetOpen(true)}
-                        >
+                        <Button type="button" variant="outline" onClick={() => setRegisterSheetOpen(true)}>
                             <Plus className="mr-1 size-4" />
                             Pasien Lama
                         </Button>
@@ -168,9 +126,7 @@ export default function VisitsIndex({
                                 <Select
                                     items={statusItems}
                                     value={filters.stage}
-                                    onValueChange={(val) =>
-                                        changeFilter(val ?? 'all', filters.date, searchText)
-                                    }
+                                    onValueChange={(val) => changeFilter(val ?? 'all', filters.date, searchText)}
                                 >
                                     <SelectTrigger className="w-48" aria-label="Filter status">
                                         <SelectValue placeholder="Pilih status" />
@@ -208,9 +164,7 @@ export default function VisitsIndex({
                                     variant="outline"
                                     size="icon"
                                     title="Hari sebelumnya"
-                                    onClick={() =>
-                                        changeFilter(filters.stage, shiftYMD(filters.date, -1))
-                                    }
+                                    onClick={() => changeFilter(filters.stage, shiftYMD(filters.date, -1))}
                                 >
                                     <ChevronLeft className="size-4" />
                                 </Button>
@@ -224,9 +178,7 @@ export default function VisitsIndex({
                                     variant="outline"
                                     size="icon"
                                     title="Hari berikutnya"
-                                    onClick={() =>
-                                        changeFilter(filters.stage, shiftYMD(filters.date, 1))
-                                    }
+                                    onClick={() => changeFilter(filters.stage, shiftYMD(filters.date, 1))}
                                 >
                                     <ChevronRight className="size-4" />
                                 </Button>
@@ -248,10 +200,7 @@ export default function VisitsIndex({
                             <TableBody>
                                 {visits.length === 0 ? (
                                     <TableRow>
-                                        <TableCell
-                                            colSpan={6}
-                                            className="py-8 text-center text-muted-foreground"
-                                        >
+                                        <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                                             Tidak ada antrian pada tanggal dan tahap ini.
                                         </TableCell>
                                     </TableRow>
@@ -259,9 +208,7 @@ export default function VisitsIndex({
                                     visits.map((visit) => {
                                         return (
                                             <TableRow key={visit.id}>
-                                                <TableCell className="font-semibold">
-                                                    #{visit.queue_number}
-                                                </TableCell>
+                                                <TableCell className="font-semibold">#{visit.queue_number}</TableCell>
                                                 <TableCell className="font-mono text-xs">
                                                     {visit.patient?.mr ?? '-'}
                                                 </TableCell>
@@ -305,9 +252,7 @@ export default function VisitsIndex({
                                                                 size="xs"
                                                                 nativeButton={false}
                                                                 render={
-                                                                    <Link
-                                                                        href={`/visits/${visit.id}/prescription`}
-                                                                    />
+                                                                    <Link href={`/visits/${visit.id}/prescription`} />
                                                                 }
                                                             >
                                                                 Resep
@@ -332,9 +277,7 @@ export default function VisitsIndex({
                                                                 variant="ghost"
                                                                 title="Lihat pasien"
                                                                 nativeButton={false}
-                                                                render={
-                                                                    <Link href={`/patients/${visit.patient.id}`} />
-                                                                }
+                                                                render={<Link href={`/patients/${visit.patient.id}`} />}
                                                             >
                                                                 <Eye className="size-3.5" />
                                                             </Button>

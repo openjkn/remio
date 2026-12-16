@@ -112,11 +112,7 @@ export function PasswordInput({
                                     rule.met ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground',
                                 )}
                             >
-                                {rule.met ? (
-                                    <Check className="size-3 shrink-0" />
-                                ) : (
-                                    <X className="size-3 shrink-0" />
-                                )}
+                                {rule.met ? <Check className="size-3 shrink-0" /> : <X className="size-3 shrink-0" />}
                                 <span>{rule.label}</span>
                             </li>
                         ))}

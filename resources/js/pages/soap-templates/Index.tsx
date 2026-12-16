@@ -7,22 +7,8 @@ import { PaginationBar } from '@/components/common/pagination-bar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetFooter,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { Paginated, SoapTemplate } from '@/types';
@@ -108,10 +94,7 @@ export default function SoapTemplatesIndex({ templates, filters }: SoapTemplates
               : 'Detail Template SOAP';
 
     return (
-        <AppLayout
-            title="Template SOAP"
-            breadcrumbs={[{ title: 'Template SOAP' }]}
-        >
+        <AppLayout title="Template SOAP" breadcrumbs={[{ title: 'Template SOAP' }]}>
             <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
@@ -159,10 +142,7 @@ export default function SoapTemplatesIndex({ templates, filters }: SoapTemplates
                                 <TableBody>
                                     {templates.data.length === 0 ? (
                                         <TableRow>
-                                            <TableCell
-                                                colSpan={7}
-                                                className="py-8 text-center text-muted-foreground"
-                                            >
+                                            <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
                                                 Belum ada template SOAP.
                                             </TableCell>
                                         </TableRow>
@@ -238,10 +218,7 @@ export default function SoapTemplatesIndex({ templates, filters }: SoapTemplates
             </div>
 
             <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-                <SheetContent
-                    side="right"
-                    className="flex w-full flex-col overflow-hidden sm:max-w-2xl"
-                >
+                <SheetContent side="right" className="flex w-full flex-col overflow-hidden sm:max-w-2xl">
                     <SheetHeader>
                         <SheetTitle>{sheetTitle}</SheetTitle>
                         <SheetDescription>
@@ -255,9 +232,7 @@ export default function SoapTemplatesIndex({ templates, filters }: SoapTemplates
                         <div className="flex min-h-0 flex-1 flex-col">
                             <div className="flex-1 space-y-4 overflow-y-auto px-4 pb-4">
                                 <div>
-                                    <p className="text-xs font-medium text-muted-foreground">
-                                        Nama Template
-                                    </p>
+                                    <p className="text-xs font-medium text-muted-foreground">Nama Template</p>
                                     <p className="mt-1 text-sm font-medium">{active.name}</p>
                                 </div>
                                 {(
@@ -269,9 +244,7 @@ export default function SoapTemplatesIndex({ templates, filters }: SoapTemplates
                                     ] as const
                                 ).map(([label, value]) => (
                                     <div key={label}>
-                                        <p className="mb-1 text-xs font-medium text-muted-foreground">
-                                            {label}
-                                        </p>
+                                        <p className="mb-1 text-xs font-medium text-muted-foreground">{label}</p>
                                         <div className="rounded-lg border p-3">
                                             <RichText value={value} />
                                         </div>
@@ -279,11 +252,7 @@ export default function SoapTemplatesIndex({ templates, filters }: SoapTemplates
                                 ))}
                             </div>
                             <SheetFooter>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => setSheetOpen(false)}
-                                >
+                                <Button type="button" variant="outline" onClick={() => setSheetOpen(false)}>
                                     Tutup
                                 </Button>
                             </SheetFooter>
@@ -291,11 +260,7 @@ export default function SoapTemplatesIndex({ templates, filters }: SoapTemplates
                     ) : (
                         <Form
                             key={sheetMode === 'edit' && active ? `edit-${active.id}` : 'create'}
-                            action={
-                                sheetMode === 'edit' && active
-                                    ? `/soap-templates/${active.id}`
-                                    : '/soap-templates'
-                            }
+                            action={sheetMode === 'edit' && active ? `/soap-templates/${active.id}` : '/soap-templates'}
                             method={sheetMode === 'edit' && active ? 'patch' : 'post'}
                             resetOnSuccess={sheetMode === 'create'}
                             onSuccess={() => setSheetOpen(false)}
@@ -304,11 +269,7 @@ export default function SoapTemplatesIndex({ templates, filters }: SoapTemplates
                             {({ errors, processing }) => (
                                 <>
                                     <div className="flex-1 space-y-4 overflow-y-auto px-4 pb-4">
-                                        <FormField
-                                            label="Nama Template"
-                                            htmlFor="template_name"
-                                            error={errors.name}
-                                        >
+                                        <FormField label="Nama Template" htmlFor="template_name" error={errors.name}>
                                             <Input
                                                 id="template_name"
                                                 name="name"
@@ -357,11 +318,7 @@ export default function SoapTemplatesIndex({ templates, filters }: SoapTemplates
                                             />
                                         </FormField>
 
-                                        <FormField
-                                            label="Plan"
-                                            htmlFor="template_plan"
-                                            error={errors.plan}
-                                        >
+                                        <FormField label="Plan" htmlFor="template_plan" error={errors.plan}>
                                             <Textarea
                                                 id="template_plan"
                                                 name="plan"

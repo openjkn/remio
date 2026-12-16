@@ -22,50 +22,16 @@ import {
     ComboboxValue,
     useComboboxAnchor,
 } from '@/components/ui/combobox';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectGroup,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetFooter,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { AppLayout } from '@/layouts/app/app-layout';
-import type {
-    MedicalRecord,
-    Medication,
-    Patient,
-    Procedure,
-    SoapTemplate,
-    Visit,
-} from '@/types';
+import type { MedicalRecord, Medication, Patient, Procedure, SoapTemplate, Visit } from '@/types';
 
 interface DiagnosisOption {
     id: number;
@@ -177,9 +143,7 @@ function getAge(birthDate: string | null | undefined): string {
     return age >= 0 ? `${age} Tahun` : '-';
 }
 
-function buildInitialState(
-    props: MedicalRecordFormProps,
-): RecordFormState {
+function buildInitialState(props: MedicalRecordFormProps): RecordFormState {
     const { patient, visit, latestRecord, record } = props;
 
     if (record) {
@@ -188,8 +152,7 @@ function buildInitialState(
             patient_id: record.patient_id,
             blood_pressure: record.blood_pressure ?? '',
             heart_rate: record.heart_rate !== null ? String(record.heart_rate) : '',
-            respiratory_rate:
-                record.respiratory_rate !== null ? String(record.respiratory_rate) : '',
+            respiratory_rate: record.respiratory_rate !== null ? String(record.respiratory_rate) : '',
             temperature: record.temperature !== null ? String(record.temperature) : '',
             weight_kg: record.weight_kg !== null ? String(record.weight_kg) : '',
             height_cm: record.height_cm !== null ? String(record.height_cm) : '',
@@ -201,7 +164,10 @@ function buildInitialState(
             allergies: record.patient?.allergies ?? record.drug_allergies ?? '',
             drug_allergies: record.drug_allergies ?? record.patient?.allergies ?? '',
             specialty_data: Object.fromEntries(
-                Object.entries(record.specialty_data ?? {}).map(([k, v]) => [k, String(v ?? '')]),
+                Object.entries(record.specialty_data ?? {}).map(([k, v]) => [
+                    k,
+                    typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' ? String(v) : '',
+                ]),
             ),
             diagnoses: (record.diagnoses ?? []).map((d) => ({
                 code: d.code ?? '',
@@ -249,12 +215,14 @@ function buildInitialState(
         heart_rate: '',
         respiratory_rate: '',
         temperature: '',
-        weight_kg: latestRecord?.weight_kg !== null && latestRecord?.weight_kg !== undefined
-            ? String(latestRecord.weight_kg)
-            : '',
-        height_cm: latestRecord?.height_cm !== null && latestRecord?.height_cm !== undefined
-            ? String(latestRecord.height_cm)
-            : '',
+        weight_kg:
+            latestRecord?.weight_kg !== null && latestRecord?.weight_kg !== undefined
+                ? String(latestRecord.weight_kg)
+                : '',
+        height_cm:
+            latestRecord?.height_cm !== null && latestRecord?.height_cm !== undefined
+                ? String(latestRecord.height_cm)
+                : '',
         chief_complaint: '',
         anamnesis: '',
         physical_exam: '',
@@ -358,8 +326,9 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
         record,
     } = props;
 
-    const { data, setData, post, patch, processing, errors, transform } =
-        useForm<RecordFormState>(buildInitialState(props));
+    const { data, setData, post, patch, processing, errors, transform } = useForm<RecordFormState>(
+        buildInitialState(props),
+    );
 
     const hashState = tabFromHash();
     const [activeTab, setActiveTab] = useState<TabKey>(hashState?.tab ?? 'pengecekan');
@@ -518,10 +487,7 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
         }
         setData((prev) => ({
             ...prev,
-            diagnoses: [
-                ...prev.diagnoses.filter((d) => d.type !== type),
-                ...Array.from(unique.values()),
-            ],
+            diagnoses: [...prev.diagnoses.filter((d) => d.type !== type), ...Array.from(unique.values())],
         }));
     }
 
@@ -531,9 +497,7 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
         if (!Number.isFinite(numeric)) return;
         setData((prev) => ({
             ...prev,
-            procedure_ids: prev.procedure_ids.includes(numeric)
-                ? prev.procedure_ids
-                : [...prev.procedure_ids, numeric],
+            procedure_ids: prev.procedure_ids.includes(numeric) ? prev.procedure_ids : [...prev.procedure_ids, numeric],
         }));
     }
 
@@ -557,9 +521,7 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
     function updateMedicationRow(key: string, patch: Partial<MedicationRow>) {
         setData((prev) => ({
             ...prev,
-            medications: prev.medications.map((row) =>
-                row.key === key ? { ...row, ...patch } : row,
-            ),
+            medications: prev.medications.map((row) => (row.key === key ? { ...row, ...patch } : row)),
         }));
     }
 
@@ -579,9 +541,7 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                     key: uid(),
                     mf_pulv: '',
                     signa: '3x1',
-                    items: [
-                        { key: uid(), medication_id: null, name: '', quantity: '1' },
-                    ],
+                    items: [{ key: uid(), medication_id: null, name: '', quantity: '1' }],
                 },
             ],
         }));
@@ -590,9 +550,7 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
     function updateCompound(key: string, patch: Partial<CompoundRow>) {
         setData((prev) => ({
             ...prev,
-            compounds: prev.compounds.map((row) =>
-                row.key === key ? { ...row, ...patch } : row,
-            ),
+            compounds: prev.compounds.map((row) => (row.key === key ? { ...row, ...patch } : row)),
         }));
     }
 
@@ -610,30 +568,21 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                 row.key === compoundKey
                     ? {
                           ...row,
-                          items: [
-                              ...row.items,
-                              { key: uid(), medication_id: null, name: '', quantity: '1' },
-                          ],
+                          items: [...row.items, { key: uid(), medication_id: null, name: '', quantity: '1' }],
                       }
                     : row,
             ),
         }));
     }
 
-    function updateCompoundItem(
-        compoundKey: string,
-        itemKey: string,
-        patch: Partial<CompoundItemRow>,
-    ) {
+    function updateCompoundItem(compoundKey: string, itemKey: string, patch: Partial<CompoundItemRow>) {
         setData((prev) => ({
             ...prev,
             compounds: prev.compounds.map((row) =>
                 row.key === compoundKey
                     ? {
                           ...row,
-                          items: row.items.map((it) =>
-                              it.key === itemKey ? { ...it, ...patch } : it,
-                          ),
+                          items: row.items.map((it) => (it.key === itemKey ? { ...it, ...patch } : it)),
                       }
                     : row,
             ),
@@ -644,9 +593,7 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
         setData((prev) => ({
             ...prev,
             compounds: prev.compounds.map((row) =>
-                row.key === compoundKey
-                    ? { ...row, items: row.items.filter((it) => it.key !== itemKey) }
-                    : row,
+                row.key === compoundKey ? { ...row, items: row.items.filter((it) => it.key !== itemKey) } : row,
             ),
         }));
     }
@@ -671,9 +618,7 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
     function updateChildMedication(key: string, patch: Partial<ChildMedicationRow>) {
         setData((prev) => ({
             ...prev,
-            child_medications: prev.child_medications.map((row) =>
-                row.key === key ? { ...row, ...patch } : row,
-            ),
+            child_medications: prev.child_medications.map((row) => (row.key === key ? { ...row, ...patch } : row)),
         }));
     }
 
@@ -714,13 +659,9 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                   { title: `#${record.id}`, href: `/medical-records/${record.id}` },
                   { title: 'Ubah' },
               ]
-            : [
-                  { title: 'Rekam Medis', href: '/medical-records' },
-                  { title: 'Pemeriksaan' },
-              ];
+            : [{ title: 'Rekam Medis', href: '/medical-records' }, { title: 'Pemeriksaan' }];
 
-    const pageTitle =
-        mode === 'edit' && record ? `Ubah Rekam Medis #${record.id}` : 'Pemeriksaan Rekam Medis';
+    const pageTitle = mode === 'edit' && record ? `Ubah Rekam Medis #${record.id}` : 'Pemeriksaan Rekam Medis';
 
     return (
         <AppLayout title={pageTitle} breadcrumbs={breadcrumbs}>
@@ -728,8 +669,7 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">{pageTitle}</h1>
                     <p className="text-sm text-muted-foreground">
-                        Catat tanda vital, keluhan utama, pemeriksaan SOAP, diagnosis, tindakan,
-                        dan resep pasien.
+                        Catat tanda vital, keluhan utama, pemeriksaan SOAP, diagnosis, tindakan, dan resep pasien.
                     </p>
                 </div>
 
@@ -810,9 +750,7 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                     <TableBody>
                                         <TableRow>
                                             <TableHead className="w-44 bg-muted/40">No. Rekam Medis</TableHead>
-                                            <TableCell className="font-mono font-medium">
-                                                {activePatient.mr}
-                                            </TableCell>
+                                            <TableCell className="font-mono font-medium">{activePatient.mr}</TableCell>
                                         </TableRow>
                                         <TableRow>
                                             <TableHead className="bg-muted/40">Nama</TableHead>
@@ -887,7 +825,10 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                 onCheckedChange={(checked) => {
                                     const next = Boolean(checked);
                                     setAdvance(next);
-                                    if (!next && (activeTab === 'lanjut' || activeTab === 'obat' || activeTab === 'racik')) {
+                                    if (
+                                        !next &&
+                                        (activeTab === 'lanjut' || activeTab === 'obat' || activeTab === 'racik')
+                                    ) {
                                         setActiveTab('pemeriksaan');
                                     }
                                 }}
@@ -1004,7 +945,11 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                     </div>
                                 </div>
 
-                                <FormField label="Keluhan Utama" htmlFor="chief_complaint" error={errors.chief_complaint}>
+                                <FormField
+                                    label="Keluhan Utama"
+                                    htmlFor="chief_complaint"
+                                    error={errors.chief_complaint}
+                                >
                                     <Textarea
                                         id="chief_complaint"
                                         rows={3}
@@ -1080,11 +1025,7 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                 )}
 
                                 <div className="flex justify-end">
-                                    <Button
-                                        type="button"
-                                        disabled={processing}
-                                        onClick={() => submit('next', 'tab_2')}
-                                    >
+                                    <Button type="button" disabled={processing} onClick={() => submit('next', 'tab_2')}>
                                         {processing ? 'Menyimpan...' : 'Simpan & lanjut ke PEMERIKSAAN'}
                                     </Button>
                                 </div>
@@ -1153,7 +1094,12 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                     <div className="space-y-2">
                                         <div className="flex items-center justify-between">
                                             <p className="text-sm font-medium">Obat Anak</p>
-                                            <Button type="button" size="sm" variant="outline" onClick={addChildMedication}>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={addChildMedication}
+                                            >
                                                 <Plus className="mr-1 size-4" />
                                                 Tambah Obat Anak
                                             </Button>
@@ -1172,7 +1118,10 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                             <TableBody>
                                                 {data.child_medications.length === 0 ? (
                                                     <TableRow>
-                                                        <TableCell colSpan={6} className="text-center text-muted-foreground">
+                                                        <TableCell
+                                                            colSpan={6}
+                                                            className="text-center text-muted-foreground"
+                                                        >
                                                             Belum ada obat anak.
                                                         </TableCell>
                                                     </TableRow>
@@ -1207,7 +1156,9 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                                                         step="0.1"
                                                                         value={row.dosage}
                                                                         onChange={(e) =>
-                                                                            updateChildMedication(row.key, { dosage: e.target.value })
+                                                                            updateChildMedication(row.key, {
+                                                                                dosage: e.target.value,
+                                                                            })
                                                                         }
                                                                     />
                                                                 </TableCell>
@@ -1217,7 +1168,9 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                                                         step="0.1"
                                                                         value={row.packaging}
                                                                         onChange={(e) =>
-                                                                            updateChildMedication(row.key, { packaging: e.target.value })
+                                                                            updateChildMedication(row.key, {
+                                                                                packaging: e.target.value,
+                                                                            })
                                                                         }
                                                                     />
                                                                 </TableCell>
@@ -1226,11 +1179,15 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                                                         type="number"
                                                                         value={row.quantity}
                                                                         onChange={(e) =>
-                                                                            updateChildMedication(row.key, { quantity: e.target.value })
+                                                                            updateChildMedication(row.key, {
+                                                                                quantity: e.target.value,
+                                                                            })
                                                                         }
                                                                     />
                                                                 </TableCell>
-                                                                <TableCell className="font-mono text-xs">{tablets}</TableCell>
+                                                                <TableCell className="font-mono text-xs">
+                                                                    {tablets}
+                                                                </TableCell>
                                                                 <TableCell>
                                                                     <Button
                                                                         type="button"
@@ -1255,9 +1212,7 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                         <Checkbox
                                             id="save_as_template"
                                             checked={data.save_as_template}
-                                            onCheckedChange={(checked) =>
-                                                setData('save_as_template', Boolean(checked))
-                                            }
+                                            onCheckedChange={(checked) => setData('save_as_template', Boolean(checked))}
                                         />
                                         <Label htmlFor="save_as_template" className="cursor-pointer text-sm">
                                             Tambah ke Daftar Template SOAP?
@@ -1304,9 +1259,7 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                         label="Diagnosis 2 (ICD-10)"
                                         placeholder="Cari / ketik diagnosis banding..."
                                         diagnoses={diagnoses}
-                                        selected={data.diagnoses.filter(
-                                            (d) => d.type === 'differential',
-                                        )}
+                                        selected={data.diagnoses.filter((d) => d.type === 'differential')}
                                         onChange={(rows) => setDiagnosisType('differential', rows)}
                                     />
 
@@ -1387,7 +1340,10 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                         <TableBody>
                                             {data.medications.length === 0 ? (
                                                 <TableRow>
-                                                    <TableCell colSpan={4} className="text-center text-muted-foreground">
+                                                    <TableCell
+                                                        colSpan={4}
+                                                        className="text-center text-muted-foreground"
+                                                    >
                                                         Belum ada obat ditambahkan.
                                                     </TableCell>
                                                 </TableRow>
@@ -1407,11 +1363,12 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                                                         })
                                                                     }
                                                                 />
-                                                                {row.name.trim() !== '' && row.medication_id === null && (
-                                                                    <Badge variant="outline" className="shrink-0">
-                                                                        Resep Luar
-                                                                    </Badge>
-                                                                )}
+                                                                {row.name.trim() !== '' &&
+                                                                    row.medication_id === null && (
+                                                                        <Badge variant="outline" className="shrink-0">
+                                                                            Resep Luar
+                                                                        </Badge>
+                                                                    )}
                                                             </div>
                                                         </TableCell>
                                                         <TableCell>
@@ -1420,7 +1377,9 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                                                 step="0.1"
                                                                 value={row.quantity}
                                                                 onChange={(e) =>
-                                                                    updateMedicationRow(row.key, { quantity: e.target.value })
+                                                                    updateMedicationRow(row.key, {
+                                                                        quantity: e.target.value,
+                                                                    })
                                                                 }
                                                             />
                                                         </TableCell>
@@ -1428,7 +1387,9 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                                             <Input
                                                                 value={row.signa}
                                                                 onChange={(e) =>
-                                                                    updateMedicationRow(row.key, { signa: e.target.value })
+                                                                    updateMedicationRow(row.key, {
+                                                                        signa: e.target.value,
+                                                                    })
                                                                 }
                                                                 placeholder="3x1"
                                                             />
@@ -1483,9 +1444,7 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                             {data.compounds.map((compound, index) => (
                                                 <div key={compound.key} className="space-y-3 rounded-lg border p-3">
                                                     <div className="flex items-center justify-between">
-                                                        <p className="text-sm font-medium">
-                                                            Obat Racik #{index + 1}
-                                                        </p>
+                                                        <p className="text-sm font-medium">Obat Racik #{index + 1}</p>
                                                         <Button
                                                             type="button"
                                                             size="xs"
@@ -1513,10 +1472,14 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                                                             medicationId={item.medication_id}
                                                                             name={item.name}
                                                                             onChange={(med, text) =>
-                                                                                updateCompoundItem(compound.key, item.key, {
-                                                                                    medication_id: med?.id ?? null,
-                                                                                    name: med?.brand_name ?? text,
-                                                                                })
+                                                                                updateCompoundItem(
+                                                                                    compound.key,
+                                                                                    item.key,
+                                                                                    {
+                                                                                        medication_id: med?.id ?? null,
+                                                                                        name: med?.brand_name ?? text,
+                                                                                    },
+                                                                                )
                                                                             }
                                                                         />
                                                                     </TableCell>
@@ -1526,9 +1489,13 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                                                             step="0.1"
                                                                             value={item.quantity}
                                                                             onChange={(e) =>
-                                                                                updateCompoundItem(compound.key, item.key, {
-                                                                                    quantity: e.target.value,
-                                                                                })
+                                                                                updateCompoundItem(
+                                                                                    compound.key,
+                                                                                    item.key,
+                                                                                    {
+                                                                                        quantity: e.target.value,
+                                                                                    },
+                                                                                )
                                                                             }
                                                                         />
                                                                     </TableCell>
@@ -1538,7 +1505,10 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                                                             size="icon-xs"
                                                                             variant="ghost"
                                                                             onClick={() =>
-                                                                                removeCompoundItem(compound.key, item.key)
+                                                                                removeCompoundItem(
+                                                                                    compound.key,
+                                                                                    item.key,
+                                                                                )
                                                                             }
                                                                         >
                                                                             <Trash2 className="size-3.5 text-destructive" />
@@ -1564,7 +1534,9 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                                                 type="number"
                                                                 value={compound.mf_pulv}
                                                                 onChange={(e) =>
-                                                                    updateCompound(compound.key, { mf_pulv: e.target.value })
+                                                                    updateCompound(compound.key, {
+                                                                        mf_pulv: e.target.value,
+                                                                    })
                                                                 }
                                                             />
                                                         </FormField>
@@ -1573,7 +1545,9 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                                                 id={`signa_${compound.key}`}
                                                                 value={compound.signa}
                                                                 onChange={(e) =>
-                                                                    updateCompound(compound.key, { signa: e.target.value })
+                                                                    updateCompound(compound.key, {
+                                                                        signa: e.target.value,
+                                                                    })
                                                                 }
                                                             />
                                                         </FormField>
@@ -1613,8 +1587,7 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                     <span className="font-medium">{activePatient.name}</span>
                                 </p>
                                 <p>
-                                    <span className="text-muted-foreground">NIK:</span>{' '}
-                                    {activePatient.nik ?? '-'}
+                                    <span className="text-muted-foreground">NIK:</span> {activePatient.nik ?? '-'}
                                 </p>
                                 <p>
                                     <span className="text-muted-foreground">Jenis Kelamin:</span>{' '}
@@ -1668,7 +1641,12 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                         <Input id="next_visit" name="next_visit" type="date" required />
                                     </FormField>
                                     <FormField label="Agenda Kontrol" htmlFor="agenda" error={remErrors.agenda}>
-                                        <Input id="agenda" name="agenda" placeholder="Contoh: Kontrol hasil lab" required />
+                                        <Input
+                                            id="agenda"
+                                            name="agenda"
+                                            placeholder="Contoh: Kontrol hasil lab"
+                                            required
+                                        />
                                     </FormField>
                                     <FormField label="Catatan" htmlFor="notes" error={remErrors.notes}>
                                         <Textarea id="notes" name="notes" rows={3} />
@@ -1696,9 +1674,7 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                 <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-5xl">
                     <DialogHeader>
                         <DialogTitle>Riwayat Rekam Medis — {activePatient?.name}</DialogTitle>
-                        <DialogDescription>
-                            Daftar rekam medis pasien ({activePatient?.mr}).
-                        </DialogDescription>
+                        <DialogDescription>Daftar rekam medis pasien ({activePatient?.mr}).</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-3">
                         {patientHistory.length === 0 ? (
@@ -1782,10 +1758,7 @@ function MedicationPicker({
             filter={(m, query) => {
                 const q = query.trim().toLowerCase();
                 if (!q) return true;
-                return (
-                    m.brand_name.toLowerCase().includes(q) ||
-                    (m.generic_name ?? '').toLowerCase().includes(q)
-                );
+                return m.brand_name.toLowerCase().includes(q) || (m.generic_name ?? '').toLowerCase().includes(q);
             }}
         >
             <ComboboxInput
@@ -1795,9 +1768,7 @@ function MedicationPicker({
                 showClear={Boolean(name)}
                 onChange={(e) => {
                     const text = e.target.value;
-                    const med =
-                        medications.find((m) => m.brand_name.toLowerCase() === text.toLowerCase()) ??
-                        null;
+                    const med = medications.find((m) => m.brand_name.toLowerCase() === text.toLowerCase()) ?? null;
                     onChange(med, text);
                 }}
             />
@@ -1880,10 +1851,7 @@ function DiagnosisPicker({
     }, [diagnoses, selected, query]);
 
     const items = useMemo(() => Array.from(choiceMap.keys()), [choiceMap]);
-    const selectedKeys = useMemo(
-        () => selected.map((d) => diagnosisKey(d.code, d.name)),
-        [selected],
-    );
+    const selectedKeys = useMemo(() => selected.map((d) => diagnosisKey(d.code, d.name)), [selected]);
 
     function labelFor(key: string): string {
         const choice = choiceMap.get(key);
@@ -1928,10 +1896,7 @@ function DiagnosisPicker({
                     if (!q) return true;
                     const choice = choiceMap.get(String(key));
                     if (!choice) return String(key).toLowerCase().includes(q);
-                    return (
-                        choice.code.toLowerCase().includes(q) ||
-                        choice.name.toLowerCase().includes(q)
-                    );
+                    return choice.code.toLowerCase().includes(q) || choice.name.toLowerCase().includes(q);
                 }}
             >
                 <ComboboxChips ref={anchor} className="w-full max-w-xl">
@@ -1967,9 +1932,7 @@ function DiagnosisPicker({
                             return (
                                 <ComboboxItem key={key} value={key}>
                                     {choice.code ? (
-                                        <span className="font-mono text-xs text-muted-foreground">
-                                            {choice.code}
-                                        </span>
+                                        <span className="font-mono text-xs text-muted-foreground">{choice.code}</span>
                                     ) : null}
                                     <span className="truncate">{choice.name}</span>
                                     {choice.custom && (

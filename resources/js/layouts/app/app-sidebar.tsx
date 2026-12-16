@@ -42,11 +42,7 @@ function ActiveNavItem({ item, url }: { item: NavItem; url: string }) {
 
     return (
         <SidebarMenuItem>
-            <SidebarMenuButton
-                isActive={active}
-                tooltip={item.title}
-                render={<Link href={item.href ?? '#'} />}
-            >
+            <SidebarMenuButton isActive={active} tooltip={item.title} render={<Link href={item.href ?? '#'} />}>
                 {Icon && <Icon />}
                 <span>{item.title}</span>
             </SidebarMenuButton>
@@ -71,13 +67,7 @@ function CollapsibleNavItem({ item, url }: { item: NavItem; url: string }) {
         <Collapsible open={open} onOpenChange={setOpen} className="group/collapsible">
             <SidebarMenuItem>
                 <CollapsibleTrigger
-                    render={
-                        <SidebarMenuButton
-                            tooltip={item.title}
-                            isActive={hasActiveChild}
-                            className="w-full"
-                        />
-                    }
+                    render={<SidebarMenuButton tooltip={item.title} isActive={hasActiveChild} className="w-full" />}
                 >
                     {Icon && <Icon />}
                     <span>{item.title}</span>
@@ -90,10 +80,7 @@ function CollapsibleNavItem({ item, url }: { item: NavItem; url: string }) {
                             const active = isRouteActive(child.href, url);
                             return (
                                 <SidebarMenuSubItem key={child.href ?? child.title}>
-                                    <SidebarMenuSubButton
-                                        isActive={active}
-                                        render={<Link href={child.href ?? '#'} />}
-                                    >
+                                    <SidebarMenuSubButton isActive={active} render={<Link href={child.href ?? '#'} />}>
                                         {ChildIcon && <ChildIcon />}
                                         <span>{child.title}</span>
                                     </SidebarMenuSubButton>
@@ -110,11 +97,7 @@ function CollapsibleNavItem({ item, url }: { item: NavItem; url: string }) {
 function filterNavItems(items: NavItem[], isAdmin: boolean): NavItem[] {
     return items
         .filter((item) => !item.adminOnly || isAdmin)
-        .map((item) =>
-            item.children
-                ? { ...item, children: filterNavItems(item.children, isAdmin) }
-                : item,
-        );
+        .map((item) => (item.children ? { ...item, children: filterNavItems(item.children, isAdmin) } : item));
 }
 
 export function AppSidebar() {
@@ -136,11 +119,7 @@ export function AppSidebar() {
                         <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
                         <SidebarMenu>
                             {group.items.map((item) => (
-                                <ActiveNavItem
-                                    key={item.href ?? item.title}
-                                    item={item}
-                                    url={url}
-                                />
+                                <ActiveNavItem key={item.href ?? item.title} item={item} url={url} />
                             ))}
                         </SidebarMenu>
                     </SidebarGroup>

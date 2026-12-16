@@ -13,9 +13,7 @@ export function AppLogo({ name = 'REMIO', subtitle }: AppLogoProps) {
             />
             <div className="grid text-left text-sm leading-tight">
                 <span className="truncate font-semibold tracking-tight">{name}</span>
-                {subtitle ? (
-                    <span className="truncate text-xs text-muted-foreground">{subtitle}</span>
-                ) : null}
+                {subtitle ? <span className="truncate text-xs text-muted-foreground">{subtitle}</span> : null}
             </div>
         </div>
     );

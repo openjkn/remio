@@ -4,14 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { Medication, MedicationStockLog } from '@/types';
 
@@ -47,26 +40,17 @@ export default function MedicationStocks({ medication, logs }: StocksProps) {
     return (
         <AppLayout
             title={`Stok ${medication.brand_name}`}
-            breadcrumbs={[
-                { title: 'Obat', href: '/medications' },
-                { title: 'Stok Obat' },
-            ]}
+            breadcrumbs={[{ title: 'Obat', href: '/medications' }, { title: 'Stok Obat' }]}
         >
             <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-2xl font-semibold tracking-tight">
-                            Stok {medication.brand_name}
-                        </h1>
+                        <h1 className="text-2xl font-semibold tracking-tight">Stok {medication.brand_name}</h1>
                         <p className="text-sm text-muted-foreground">
                             Riwayat mutasi stok obat. Stok saat ini: {medication.stock}.
                         </p>
                     </div>
-                    <Button
-                        variant="outline"
-                        nativeButton={false}
-                        render={<Link href="/medications" />}
-                    >
+                    <Button variant="outline" nativeButton={false} render={<Link href="/medications" />}>
                         <ArrowLeft />
                         Kembali
                     </Button>
@@ -91,10 +75,7 @@ export default function MedicationStocks({ medication, logs }: StocksProps) {
                             <TableBody>
                                 {logs.length === 0 ? (
                                     <TableRow>
-                                        <TableCell
-                                            colSpan={6}
-                                            className="py-8 text-center text-muted-foreground"
-                                        >
+                                        <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                                             Belum ada mutasi stok.
                                         </TableCell>
                                     </TableRow>
@@ -105,11 +86,7 @@ export default function MedicationStocks({ medication, logs }: StocksProps) {
                                                 {formatDateTime(log.created_at)}
                                             </TableCell>
                                             <TableCell>
-                                                <Badge
-                                                    variant={
-                                                        log.type === 'in' ? 'secondary' : 'outline'
-                                                    }
-                                                >
+                                                <Badge variant={log.type === 'in' ? 'secondary' : 'outline'}>
                                                     {typeLabel[log.type] ?? log.type}
                                                 </Badge>
                                             </TableCell>
@@ -117,12 +94,8 @@ export default function MedicationStocks({ medication, logs }: StocksProps) {
                                                 {reasonLabel[log.reason] ?? log.reason}
                                             </TableCell>
                                             <TableCell className="tabular-nums">{log.quantity}</TableCell>
-                                            <TableCell className="text-xs">
-                                                {log.notes || '-'}
-                                            </TableCell>
-                                            <TableCell className="tabular-nums">
-                                                {log.stock_before}
-                                            </TableCell>
+                                            <TableCell className="text-xs">{log.notes || '-'}</TableCell>
+                                            <TableCell className="tabular-nums">{log.stock_before}</TableCell>
                                         </TableRow>
                                     ))
                                 )}

@@ -29,12 +29,7 @@ function formatYMD(date: Date): string {
     return `${y}-${m}-${d}`;
 }
 
-export function DatePicker({
-    value,
-    onChange,
-    placeholder = 'Pilih tanggal',
-    className,
-}: DatePickerProps) {
+export function DatePicker({ value, onChange, placeholder = 'Pilih tanggal', className }: DatePickerProps) {
     const [open, setOpen] = React.useState(false);
     const selectedDate = parseYMD(value);
 
@@ -54,11 +49,7 @@ export function DatePicker({
                 }
             >
                 <CalendarIcon className="mr-2 size-4" />
-                {selectedDate ? (
-                    format(selectedDate, 'dd MMM yyyy', { locale: idLocale })
-                ) : (
-                    <span>{placeholder}</span>
-                )}
+                {selectedDate ? format(selectedDate, 'dd MMM yyyy', { locale: idLocale }) : <span>{placeholder}</span>}
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0" align="end">
                 <Calendar

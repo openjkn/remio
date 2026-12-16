@@ -6,14 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { Patient } from '@/types';
 
@@ -32,17 +25,12 @@ export default function PatientsIndex({ patients, total, filters }: PatientsInde
     }
 
     return (
-        <AppLayout
-            title="Pasien"
-            breadcrumbs={[{ title: 'Pasien' }]}
-        >
+        <AppLayout title="Pasien" breadcrumbs={[{ title: 'Pasien' }]}>
             <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <h1 className="text-2xl font-semibold tracking-tight">Pasien</h1>
-                        <p className="text-sm text-muted-foreground">
-                            Total {total} pasien terdaftar di klinik aktif.
-                        </p>
+                        <p className="text-sm text-muted-foreground">Total {total} pasien terdaftar di klinik aktif.</p>
                     </div>
                     <Button nativeButton={false} render={<Link href="/patients/create" />}>
                         <Plus />
@@ -80,19 +68,14 @@ export default function PatientsIndex({ patients, total, filters }: PatientsInde
                             <TableBody>
                                 {patients.length === 0 ? (
                                     <TableRow>
-                                        <TableCell
-                                            colSpan={5}
-                                            className="py-8 text-center text-muted-foreground"
-                                        >
+                                        <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
                                             Belum ada data pasien.
                                         </TableCell>
                                     </TableRow>
                                 ) : (
                                     patients.map((patient) => (
                                         <TableRow key={patient.id}>
-                                            <TableCell className="font-mono text-xs">
-                                                {patient.mr}
-                                            </TableCell>
+                                            <TableCell className="font-mono text-xs">{patient.mr}</TableCell>
                                             <TableCell className="font-medium">
                                                 <Link
                                                     href={`/patients/${patient.id}`}

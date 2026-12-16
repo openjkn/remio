@@ -33,9 +33,7 @@ export function SocialLoginButtons({ label = 'Masuk dengan Google' }: SocialLogi
         <div className="space-y-4">
             <div className="relative flex items-center justify-center">
                 <Separator className="w-full" />
-                <span className="bg-background px-2.5 text-xs text-muted-foreground uppercase">
-                    Atau
-                </span>
+                <span className="bg-background px-2.5 text-xs text-muted-foreground uppercase">Atau</span>
             </div>
             <Button
                 variant="outline"

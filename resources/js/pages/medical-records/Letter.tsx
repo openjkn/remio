@@ -54,9 +54,8 @@ export default function MedicalRecordLetter({ record, letterType, title }: Lette
     const doctor = record.doctor;
     const clinic = record.clinic;
     const primary = record.diagnoses?.find((d) => d.type === 'primary');
-    const hpth = record.specialty_data?.hpth
-        ? String(record.specialty_data.hpth)
-        : null;
+    const rawHpth = record.specialty_data?.hpth;
+    const hpth = typeof rawHpth === 'string' && rawHpth !== '' ? rawHpth : null;
     const today = formatDateID(new Date().toISOString());
     const number = letterNumber(patient?.mr);
     const type = letterType ?? 'sehat';
@@ -108,14 +107,14 @@ export default function MedicalRecordLetter({ record, letterType, title }: Lette
                     </tbody>
                 </table>
                 <p>
-                    Berdasarkan hasil anamnesis atau pemeriksaan yang kami lakukan, pasien tersebut
-                    memerlukan istirahat selama ____ Hari, dari tanggal ______________ s/d
-                    ______________.
+                    Berdasarkan hasil anamnesis atau pemeriksaan yang kami lakukan, pasien tersebut memerlukan istirahat
+                    selama ____ Hari, dari tanggal ______________ s/d ______________.
                 </p>
                 <p>Demikian surat keterangan ini diberikan untuk diketahui dan digunakan sebagaimana mestinya.</p>
                 <div className="flex justify-between gap-4 pt-6">
                     <div className="max-w-xs text-xs">
-                        Diagnosis Pasien adalah: {primary ? `${primary.code ? `${primary.code} - ` : ''}${primary.name}` : '_______________'}
+                        Diagnosis Pasien adalah:{' '}
+                        {primary ? `${primary.code ? `${primary.code} - ` : ''}${primary.name}` : '_______________'}
                         <br />
                         Diagnosis tersebut ditulis seijin pasien
                     </div>
@@ -149,7 +148,10 @@ export default function MedicalRecordLetter({ record, letterType, title }: Lette
                             ['Nama', patient?.name ?? '-'],
                             ['Usia', getAge(patient?.birth_date)],
                             ['Alamat', patient?.address ?? '-'],
-                            ['Hasil Pemeriksaan', [record.anamnesis, record.physical_exam].filter(Boolean).join(', ') || '-'],
+                            [
+                                'Hasil Pemeriksaan',
+                                [record.anamnesis, record.physical_exam].filter(Boolean).join(', ') || '-',
+                            ],
                             ['Diagnosis', record.assessment || '-'],
                             ['Terapi Sementara', record.plan || '-'],
                         ].map(([label, value]) => (
@@ -197,8 +199,7 @@ export default function MedicalRecordLetter({ record, letterType, title }: Lette
                     </tbody>
                 </table>
                 <p>
-                    Pada pemeriksaan yang dilakukan pada tanggal {formatDateShort(record.created_at)}{' '}
-                    didapatkan dengan:
+                    Pada pemeriksaan yang dilakukan pada tanggal {formatDateShort(record.created_at)} didapatkan dengan:
                 </p>
                 <p>Diagnosis : {record.assessment || '-'}</p>
                 <p className="pt-3">HT : </p>
@@ -363,9 +364,8 @@ export default function MedicalRecordLetter({ record, letterType, title }: Lette
                 <p>☐ An uncomplicated single pregnancy of ______ weeks gestation or</p>
                 <p>☐ A multiple / complicated pregnancy of ______ weeks gestation and</p>
                 <p>
-                    is <strong>&ldquo;Fit to Travel&rdquo;</strong> for the time covering the entire
-                    journey with no intended / voluntary stopover at the transit point with your
-                    airline.
+                    is <strong>&ldquo;Fit to Travel&rdquo;</strong> for the time covering the entire journey with no
+                    intended / voluntary stopover at the transit point with your airline.
                 </p>
                 <div className="flex justify-end pt-8">
                     <div className="text-center">
@@ -395,13 +395,10 @@ export default function MedicalRecordLetter({ record, letterType, title }: Lette
                     </tbody>
                 </table>
                 <p>
-                    Berdasarkan hasil anamnesis atau pemeriksaan yang kami lakukan, pasien tersebut
-                    dinyatakan <strong>sehat</strong>.
+                    Berdasarkan hasil anamnesis atau pemeriksaan yang kami lakukan, pasien tersebut dinyatakan{' '}
+                    <strong>sehat</strong>.
                 </p>
-                <p>
-                    Surat keterangan ini dipergunakan untuk : Melengkapi Persyaratan
-                    _________________________.
-                </p>
+                <p>Surat keterangan ini dipergunakan untuk : Melengkapi Persyaratan _________________________.</p>
                 <p>Demikian surat keterangan ini diberikan untuk diketahui dan digunakan sebagaimana mestinya.</p>
                 <table className="ml-4 text-sm">
                     <tbody>

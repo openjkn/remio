@@ -7,14 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { MedicalRecord } from '@/types';
 
@@ -51,20 +44,18 @@ export default function MedicalRecordsShow({
     patientHistory?: MedicalRecord[];
 }) {
     const primaryDiagnoses = (record.diagnoses ?? []).filter((d) => d.type === 'primary');
-    const differentialDiagnoses = (record.diagnoses ?? []).filter(
-        (d) => d.type === 'differential',
-    );
+    const differentialDiagnoses = (record.diagnoses ?? []).filter((d) => d.type === 'differential');
     const specialtyEntries = Object.entries(record.specialty_data ?? {}).filter(
-        ([, value]) => value !== null && value !== undefined && String(value).trim() !== '',
+        ([, value]) =>
+            (typeof value === 'string' && value.trim() !== '') ||
+            typeof value === 'number' ||
+            typeof value === 'boolean',
     );
 
     return (
         <AppLayout
             title={`Rekam Medis #${record.id}`}
-            breadcrumbs={[
-                { title: 'Rekam Medis', href: '/medical-records' },
-                { title: `#${record.id}` },
-            ]}
+            breadcrumbs={[{ title: 'Rekam Medis', href: '/medical-records' }, { title: `#${record.id}` }]}
         >
             <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
@@ -120,10 +111,7 @@ export default function MedicalRecordsShow({
                                 Buka Kunci
                             </Button>
                         ) : (
-                            <Button
-                                size="sm"
-                                onClick={() => router.post(`/medical-records/${record.id}/lock`)}
-                            >
+                            <Button size="sm" onClick={() => router.post(`/medical-records/${record.id}/lock`)}>
                                 <Lock />
                                 Kunci RM
                             </Button>
@@ -170,9 +158,7 @@ export default function MedicalRecordsShow({
                                     <p className="text-sm text-muted-foreground">
                                         {getAge(record.patient?.birth_date ?? null)}
                                     </p>
-                                    <p className="text-xs text-muted-foreground">
-                                        {record.patient?.address ?? '-'}
-                                    </p>
+                                    <p className="text-xs text-muted-foreground">{record.patient?.address ?? '-'}</p>
                                 </div>
                                 <div className="space-y-1 text-left text-xs">
                                     <p>
@@ -213,9 +199,7 @@ export default function MedicalRecordsShow({
                                     variant="outline"
                                     className="w-full justify-start"
                                     nativeButton={false}
-                                    render={
-                                        <Link href={`/medical-records/${record.id}/prescription`} />
-                                    }
+                                    render={<Link href={`/medical-records/${record.id}/prescription`} />}
                                 >
                                     <FileText />
                                     Cetak Resep
@@ -243,11 +227,7 @@ export default function MedicalRecordsShow({
                                         variant="outline"
                                         className="w-full justify-start"
                                         nativeButton={false}
-                                        render={
-                                            <Link
-                                                href={`/medical-records/${record.id}/letters/${item.slug}`}
-                                            />
-                                        }
+                                        render={<Link href={`/medical-records/${record.id}/letters/${item.slug}`} />}
                                     >
                                         <FileText />
                                         {item.label}
@@ -262,12 +242,7 @@ export default function MedicalRecordsShow({
                             {[
                                 ['TD', record.blood_pressure || '-'],
                                 ['Nadi', record.heart_rate ? `${record.heart_rate} x/min` : '-'],
-                                [
-                                    'Resp Rate',
-                                    record.respiratory_rate
-                                        ? `${record.respiratory_rate} x/min`
-                                        : '-',
-                                ],
+                                ['Resp Rate', record.respiratory_rate ? `${record.respiratory_rate} x/min` : '-'],
                                 ['Suhu', record.temperature ? `${record.temperature} °C` : '-'],
                                 ['BB', record.weight_kg ? `${record.weight_kg} kg` : '-'],
                                 ['TB', record.height_cm ? `${record.height_cm} cm` : '-'],
@@ -318,9 +293,7 @@ export default function MedicalRecordsShow({
                                         </TableRow>
                                         <TableRow>
                                             <TableHead>(P) Plan</TableHead>
-                                            <TableCell className="whitespace-pre-wrap">
-                                                {record.plan || '-'}
-                                            </TableCell>
+                                            <TableCell className="whitespace-pre-wrap">{record.plan || '-'}</TableCell>
                                         </TableRow>
                                         <TableRow>
                                             <TableHead>Diagnosis 1 (ICD-10)</TableHead>
@@ -415,10 +388,7 @@ export default function MedicalRecordsShow({
                                     <TableBody>
                                         {(record.medications ?? []).length === 0 ? (
                                             <TableRow>
-                                                <TableCell
-                                                    colSpan={3}
-                                                    className="text-center text-muted-foreground"
-                                                >
+                                                <TableCell colSpan={3} className="text-center text-muted-foreground">
                                                     Tidak ada obat.
                                                 </TableCell>
                                             </TableRow>
@@ -451,9 +421,7 @@ export default function MedicalRecordsShow({
                                 <CardContent className="space-y-4">
                                     {(record.compounds ?? []).map((compound, index) => (
                                         <div key={compound.id} className="rounded-lg border p-3">
-                                            <p className="mb-2 text-sm font-medium">
-                                                Obat Racik #{index + 1}
-                                            </p>
+                                            <p className="mb-2 text-sm font-medium">Obat Racik #{index + 1}</p>
                                             <Table>
                                                 <TableHeader>
                                                     <TableRow>
@@ -506,9 +474,7 @@ export default function MedicalRecordsShow({
                                         <TableBody>
                                             {(record.child_medications ?? []).map((c) => (
                                                 <TableRow key={c.id}>
-                                                    <TableCell>
-                                                        {c.medication?.brand_name ?? c.name}
-                                                    </TableCell>
+                                                    <TableCell>{c.medication?.brand_name ?? c.name}</TableCell>
                                                     <TableCell>{c.dosage}</TableCell>
                                                     <TableCell>{c.packaging}</TableCell>
                                                     <TableCell>{c.quantity}</TableCell>
@@ -523,9 +489,7 @@ export default function MedicalRecordsShow({
                         <Card>
                             <CardHeader>
                                 <CardTitle className="text-base">File Penunjang</CardTitle>
-                                <CardDescription>
-                                    Unggah hasil penunjang (maksimal 2 MB per file).
-                                </CardDescription>
+                                <CardDescription>Unggah hasil penunjang (maksimal 2 MB per file).</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-3">
                                 {!record.locked && (
@@ -535,12 +499,7 @@ export default function MedicalRecordsShow({
                                         resetOnSuccess
                                         className="flex flex-wrap items-center gap-2"
                                     >
-                                        <Input
-                                            type="file"
-                                            name="file"
-                                            required
-                                            className="max-w-sm"
-                                        />
+                                        <Input type="file" name="file" required className="max-w-sm" />
                                         <Button type="submit" size="sm">
                                             <Upload className="mr-1 size-4" />
                                             Unggah
@@ -548,9 +507,7 @@ export default function MedicalRecordsShow({
                                     </Form>
                                 )}
                                 {(record.attachments ?? []).length === 0 ? (
-                                    <p className="text-sm text-muted-foreground">
-                                        Belum ada file penunjang.
-                                    </p>
+                                    <p className="text-sm text-muted-foreground">Belum ada file penunjang.</p>
                                 ) : (
                                     <div className="grid gap-3 sm:grid-cols-2">
                                         {(record.attachments ?? []).map((att) => (
@@ -591,9 +548,7 @@ export default function MedicalRecordsShow({
                         <Card>
                             <CardHeader>
                                 <CardTitle className="text-base">Cetak Surat Medis</CardTitle>
-                                <CardDescription>
-                                    Pilih jenis surat keterangan medis untuk dicetak.
-                                </CardDescription>
+                                <CardDescription>Pilih jenis surat keterangan medis untuk dicetak.</CardDescription>
                             </CardHeader>
                             <CardContent className="flex flex-wrap gap-2">
                                 {letters.map((item) => (
@@ -602,11 +557,7 @@ export default function MedicalRecordsShow({
                                         size="sm"
                                         variant="outline"
                                         nativeButton={false}
-                                        render={
-                                            <Link
-                                                href={`/medical-records/${record.id}/letters/${item.slug}`}
-                                            />
-                                        }
+                                        render={<Link href={`/medical-records/${record.id}/letters/${item.slug}`} />}
                                     >
                                         <Printer />
                                         {item.label}

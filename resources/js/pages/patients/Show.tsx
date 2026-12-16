@@ -28,19 +28,12 @@ interface PatientsShowProps {
 
 export default function PatientsShow({ patient, schedules }: PatientsShowProps) {
     return (
-        <AppLayout
-            title={patient.name}
-            breadcrumbs={[
-                { title: 'Pasien', href: '/patients' },
-                { title: patient.name },
-            ]}
-        >
+        <AppLayout title={patient.name} breadcrumbs={[{ title: 'Pasien', href: '/patients' }, { title: patient.name }]}>
             <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
                         {patient.photo_path &&
-                            (patient.photo_path.startsWith('/storage/') ||
-                                patient.photo_path.startsWith('http')) && (
+                            (patient.photo_path.startsWith('/storage/') || patient.photo_path.startsWith('http')) && (
                                 <img
                                     src={patient.photo_path}
                                     alt={patient.name}
@@ -48,16 +41,16 @@ export default function PatientsShow({ patient, schedules }: PatientsShowProps) 
                                 />
                             )}
                         <div>
-                        <div className="flex items-center gap-2">
-                            <h1 className="text-2xl font-semibold tracking-tight">{patient.name}</h1>
-                            <Badge variant="secondary" className="font-mono">
-                                {patient.mr}
-                            </Badge>
-                        </div>
-                        <p className="text-sm text-muted-foreground">
-                            {patient.gender ?? 'Jenis kelamin belum diisi'} &middot;{' '}
-                            {patient.phone ?? 'Tanpa nomor telepon'}
-                        </p>
+                            <div className="flex items-center gap-2">
+                                <h1 className="text-2xl font-semibold tracking-tight">{patient.name}</h1>
+                                <Badge variant="secondary" className="font-mono">
+                                    {patient.mr}
+                                </Badge>
+                            </div>
+                            <p className="text-sm text-muted-foreground">
+                                {patient.gender ?? 'Jenis kelamin belum diisi'} &middot;{' '}
+                                {patient.phone ?? 'Tanpa nomor telepon'}
+                            </p>
                         </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -70,11 +63,7 @@ export default function PatientsShow({ patient, schedules }: PatientsShowProps) 
                             <Printer />
                             Resume Medis
                         </Button>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => window.print()}
-                        >
+                        <Button variant="outline" size="sm" onClick={() => window.print()}>
                             <Printer />
                             Cetak Kartu
                         </Button>
@@ -100,8 +89,7 @@ export default function PatientsShow({ patient, schedules }: PatientsShowProps) 
                                 <AlertDialogHeader>
                                     <AlertDialogTitle>Hapus data pasien?</AlertDialogTitle>
                                     <AlertDialogDescription>
-                                        Data pasien {patient.name} beserta jadwal kontrolnya akan
-                                        dihapus permanen.
+                                        Data pasien {patient.name} beserta jadwal kontrolnya akan dihapus permanen.
                                     </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
@@ -163,9 +151,7 @@ export default function PatientsShow({ patient, schedules }: PatientsShowProps) 
                                 <CalendarPlus className="size-4" />
                                 Tambah Jadwal Kontrol
                             </CardTitle>
-                            <CardDescription>
-                                Catat tanggal kunjungan ulang pasien berikutnya.
-                            </CardDescription>
+                            <CardDescription>Catat tanggal kunjungan ulang pasien berikutnya.</CardDescription>
                         </CardHeader>
                         <CardContent>
                             <Form
@@ -190,12 +176,7 @@ export default function PatientsShow({ patient, schedules }: PatientsShowProps) 
                                             htmlFor="next_visit"
                                             error={errors.next_visit}
                                         >
-                                            <Input
-                                                id="next_visit"
-                                                name="next_visit"
-                                                type="date"
-                                                required
-                                            />
+                                            <Input id="next_visit" name="next_visit" type="date" required />
                                         </FormField>
 
                                         <FormField label="Catatan" htmlFor="notes" error={errors.notes}>
@@ -218,9 +199,7 @@ export default function PatientsShow({ patient, schedules }: PatientsShowProps) 
                     </CardHeader>
                     <CardContent className="space-y-2">
                         {schedules.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                Belum ada jadwal kontrol untuk pasien ini.
-                            </p>
+                            <p className="text-sm text-muted-foreground">Belum ada jadwal kontrol untuk pasien ini.</p>
                         ) : (
                             schedules.map((s) => (
                                 <div

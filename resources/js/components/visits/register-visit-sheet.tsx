@@ -13,21 +13,8 @@ import {
     ComboboxList,
 } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectGroup,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import {
-    Sheet,
-    SheetContent,
-    SheetFooter,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import type { ClinicMember, Patient, SharedProps } from '@/types';
 
@@ -51,12 +38,7 @@ function patientLabel(patient: Patient | null): string {
     return `${patient.mr} — ${patient.name}`;
 }
 
-export function RegisterVisitSheet({
-    open,
-    onOpenChange,
-    patients,
-    doctors,
-}: RegisterVisitSheetProps) {
+export function RegisterVisitSheet({ open, onOpenChange, patients, doctors }: RegisterVisitSheetProps) {
     const { props } = usePage<SharedProps>();
     const currentUser = props.auth?.user;
 
@@ -229,16 +211,14 @@ export function RegisterVisitSheet({
                             />
                             <ComboboxContent>
                                 <ComboboxEmpty>
-                                    Pasien tidak ditemukan. Gunakan menu Pasien Baru bila pasien
-                                    belum terdaftar.
+                                    Pasien tidak ditemukan. Gunakan menu Pasien Baru bila pasien belum terdaftar.
                                 </ComboboxEmpty>
                                 <ComboboxList>
                                     {(patient: Patient) => (
                                         <ComboboxItem key={patient.id} value={patient}>
                                             <div className="min-w-0 flex-1">
                                                 <p className="truncate font-medium">
-                                                    <span className="font-mono">{patient.mr}</span> —{' '}
-                                                    {patient.name}
+                                                    <span className="font-mono">{patient.mr}</span> — {patient.name}
                                                 </p>
                                                 <p className="truncate text-xs text-muted-foreground">
                                                     {patient.address || 'Alamat belum diisi'}
@@ -254,9 +234,7 @@ export function RegisterVisitSheet({
                     {selectedPatient && (
                         <div className="flex items-center justify-between gap-2 rounded-lg border p-3 text-xs">
                             <div className="min-w-0">
-                                <p className="truncate font-medium">
-                                    {selectedPatient.name}
-                                </p>
+                                <p className="truncate font-medium">{selectedPatient.name}</p>
                                 <p className="truncate text-muted-foreground">
                                     {selectedPatient.address || 'Alamat belum diisi'}
                                 </p>

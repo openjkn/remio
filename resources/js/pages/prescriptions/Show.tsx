@@ -15,14 +15,7 @@ import {
     ComboboxList,
 } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { MedicalRecord, Medication, Visit } from '@/types';
 
@@ -88,10 +81,7 @@ export default function PrescriptionShow({ visit, record, medications }: Prescri
     }
 
     function addMed() {
-        setMedRows((prev) => [
-            ...prev,
-            { key: uid(), medication_id: null, name: '', quantity: '1', signa: '3x1' },
-        ]);
+        setMedRows((prev) => [...prev, { key: uid(), medication_id: null, name: '', quantity: '1', signa: '3x1' }]);
     }
 
     function updateCompound(key: string, patch: Partial<CompoundRow>) {
@@ -116,29 +106,20 @@ export default function PrescriptionShow({ visit, record, medications }: Prescri
                 row.key === compoundKey
                     ? {
                           ...row,
-                          items: [
-                              ...row.items,
-                              { key: uid(), medication_id: null, name: '', quantity: '1' },
-                          ],
+                          items: [...row.items, { key: uid(), medication_id: null, name: '', quantity: '1' }],
                       }
                     : row,
             ),
         );
     }
 
-    function updateCompoundItem(
-        compoundKey: string,
-        itemKey: string,
-        patch: Partial<CompoundItemRow>,
-    ) {
+    function updateCompoundItem(compoundKey: string, itemKey: string, patch: Partial<CompoundItemRow>) {
         setCompounds((prev) =>
             prev.map((row) =>
                 row.key === compoundKey
                     ? {
                           ...row,
-                          items: row.items.map((it) =>
-                              it.key === itemKey ? { ...it, ...patch } : it,
-                          ),
+                          items: row.items.map((it) => (it.key === itemKey ? { ...it, ...patch } : it)),
                       }
                     : row,
             ),
@@ -148,9 +129,7 @@ export default function PrescriptionShow({ visit, record, medications }: Prescri
     function removeCompoundItem(compoundKey: string, itemKey: string) {
         setCompounds((prev) =>
             prev.map((row) =>
-                row.key === compoundKey
-                    ? { ...row, items: row.items.filter((it) => it.key !== itemKey) }
-                    : row,
+                row.key === compoundKey ? { ...row, items: row.items.filter((it) => it.key !== itemKey) } : row,
             ),
         );
     }
@@ -196,9 +175,7 @@ export default function PrescriptionShow({ visit, record, medications }: Prescri
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <div className="flex items-center gap-2">
-                            <h1 className="text-2xl font-semibold tracking-tight">
-                                Pemeriksaan Farmasi
-                            </h1>
+                            <h1 className="text-2xl font-semibold tracking-tight">Pemeriksaan Farmasi</h1>
                             <Badge variant="outline">{visit.patient?.mr ?? '-'}</Badge>
                         </div>
                         <p className="text-sm text-muted-foreground">
@@ -350,17 +327,13 @@ export default function PrescriptionShow({ visit, record, medications }: Prescri
                                                     type="number"
                                                     step="0.1"
                                                     value={row.quantity}
-                                                    onChange={(e) =>
-                                                        updateMed(row.key, { quantity: e.target.value })
-                                                    }
+                                                    onChange={(e) => updateMed(row.key, { quantity: e.target.value })}
                                                 />
                                             </TableCell>
                                             <TableCell>
                                                 <Input
                                                     value={row.signa}
-                                                    onChange={(e) =>
-                                                        updateMed(row.key, { signa: e.target.value })
-                                                    }
+                                                    onChange={(e) => updateMed(row.key, { signa: e.target.value })}
                                                     placeholder="3x1"
                                                 />
                                             </TableCell>
@@ -370,9 +343,7 @@ export default function PrescriptionShow({ visit, record, medications }: Prescri
                                                     size="icon-xs"
                                                     variant="ghost"
                                                     onClick={() =>
-                                                        setMedRows((prev) =>
-                                                            prev.filter((r) => r.key !== row.key),
-                                                        )
+                                                        setMedRows((prev) => prev.filter((r) => r.key !== row.key))
                                                     }
                                                 >
                                                     <Trash2 className="size-3.5 text-destructive" />
@@ -396,9 +367,7 @@ export default function PrescriptionShow({ visit, record, medications }: Prescri
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {compounds.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                Belum ada obat racik.
-                            </p>
+                            <p className="text-sm text-muted-foreground">Belum ada obat racik.</p>
                         ) : (
                             compounds.map((compound, index) => (
                                 <div key={compound.key} className="space-y-3 rounded-lg border p-3">
@@ -409,9 +378,7 @@ export default function PrescriptionShow({ visit, record, medications }: Prescri
                                             size="xs"
                                             variant="outline"
                                             onClick={() =>
-                                                setCompounds((prev) =>
-                                                    prev.filter((c) => c.key !== compound.key),
-                                                )
+                                                setCompounds((prev) => prev.filter((c) => c.key !== compound.key))
                                             }
                                         >
                                             <Trash2 className="mr-1 size-3.5 text-destructive" />
@@ -435,14 +402,10 @@ export default function PrescriptionShow({ visit, record, medications }: Prescri
                                                             medicationId={item.medication_id}
                                                             name={item.name}
                                                             onChange={(med, text) =>
-                                                                updateCompoundItem(
-                                                                    compound.key,
-                                                                    item.key,
-                                                                    {
-                                                                        medication_id: med?.id ?? null,
-                                                                        name: med?.brand_name ?? text,
-                                                                    },
-                                                                )
+                                                                updateCompoundItem(compound.key, item.key, {
+                                                                    medication_id: med?.id ?? null,
+                                                                    name: med?.brand_name ?? text,
+                                                                })
                                                             }
                                                         />
                                                     </TableCell>
@@ -452,11 +415,9 @@ export default function PrescriptionShow({ visit, record, medications }: Prescri
                                                             step="0.1"
                                                             value={item.quantity}
                                                             onChange={(e) =>
-                                                                updateCompoundItem(
-                                                                    compound.key,
-                                                                    item.key,
-                                                                    { quantity: e.target.value },
-                                                                )
+                                                                updateCompoundItem(compound.key, item.key, {
+                                                                    quantity: e.target.value,
+                                                                })
                                                             }
                                                         />
                                                     </TableCell>
@@ -465,9 +426,7 @@ export default function PrescriptionShow({ visit, record, medications }: Prescri
                                                             type="button"
                                                             size="icon-xs"
                                                             variant="ghost"
-                                                            onClick={() =>
-                                                                removeCompoundItem(compound.key, item.key)
-                                                            }
+                                                            onClick={() => removeCompoundItem(compound.key, item.key)}
                                                         >
                                                             <Trash2 className="size-3.5 text-destructive" />
                                                         </Button>
@@ -543,10 +502,7 @@ function MedicationPicker({
             filter={(m, query) => {
                 const q = query.trim().toLowerCase();
                 if (!q) return true;
-                return (
-                    m.brand_name.toLowerCase().includes(q) ||
-                    (m.generic_name ?? '').toLowerCase().includes(q)
-                );
+                return m.brand_name.toLowerCase().includes(q) || (m.generic_name ?? '').toLowerCase().includes(q);
             }}
         >
             <ComboboxInput
@@ -556,9 +512,7 @@ function MedicationPicker({
                 showClear={Boolean(name)}
                 onChange={(e) => {
                     const text = e.target.value;
-                    const med =
-                        medications.find((m) => m.brand_name.toLowerCase() === text.toLowerCase()) ??
-                        null;
+                    const med = medications.find((m) => m.brand_name.toLowerCase() === text.toLowerCase()) ?? null;
                     onChange(med, text);
                 }}
             />

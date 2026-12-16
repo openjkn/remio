@@ -19,11 +19,7 @@ export function AuthLayout({ title, heading, description, children, footer }: Au
             <Head title={title} />
             <div className="grid min-h-svh bg-background md:grid-cols-2 lg:grid-cols-3">
                 <div className="relative hidden overflow-hidden border-r border-border md:col-span-1 md:block lg:col-span-2">
-                    <img
-                        src="/images/auth-bg.jpg"
-                        alt="REMIO"
-                        className="h-full w-full object-cover"
-                    />
+                    <img src="/images/auth-bg.jpg" alt="REMIO" className="h-full w-full object-cover" />
                 </div>
 
                 <div className="flex flex-col justify-between p-6 sm:p-8 md:col-span-1">
@@ -38,14 +34,8 @@ export function AuthLayout({ title, heading, description, children, footer }: Au
                             </Link>
                             {heading && (
                                 <div className="space-y-1">
-                                    <h1 className="text-xl font-semibold tracking-tight">
-                                        {heading}
-                                    </h1>
-                                    {description && (
-                                        <p className="text-sm text-muted-foreground">
-                                            {description}
-                                        </p>
-                                    )}
+                                    <h1 className="text-xl font-semibold tracking-tight">{heading}</h1>
+                                    {description && <p className="text-sm text-muted-foreground">{description}</p>}
                                 </div>
                             )}
                         </div>
@@ -54,9 +44,7 @@ export function AuthLayout({ title, heading, description, children, footer }: Au
 
                         {children}
 
-                        {footer && (
-                            <div className="text-center text-sm text-muted-foreground">{footer}</div>
-                        )}
+                        {footer && <div className="text-center text-sm text-muted-foreground">{footer}</div>}
                     </div>
 
                     <div />

@@ -8,26 +8,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import {
-    NativeSelect,
-    NativeSelectOption,
-} from '@/components/ui/native-select';
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetFooter,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { ClinicOption, DoctorProfile, Paginated, Specialist } from '@/types';
@@ -39,12 +22,7 @@ interface DoctorsIndexProps {
     filters: { q?: string };
 }
 
-export default function AdminDoctors({
-    doctors,
-    specialists,
-    clinics,
-    filters,
-}: DoctorsIndexProps) {
+export default function AdminDoctors({ doctors, specialists, clinics, filters }: DoctorsIndexProps) {
     const [q, setQ] = useState(filters.q ?? '');
     const [sheetOpen, setSheetOpen] = useState(false);
     const [editing, setEditing] = useState<DoctorProfile | null>(null);
@@ -119,10 +97,7 @@ export default function AdminDoctors({
                                 <TableBody>
                                     {doctors.data.length === 0 ? (
                                         <TableRow>
-                                            <TableCell
-                                                colSpan={7}
-                                                className="py-8 text-center text-muted-foreground"
-                                            >
+                                            <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
                                                 Tidak ada data dokter ditemukan.
                                             </TableCell>
                                         </TableRow>
@@ -144,9 +119,7 @@ export default function AdminDoctors({
                                                 <TableCell>{doctor.phone_alt || '-'}</TableCell>
                                                 <TableCell>
                                                     {doctor.specialist ? (
-                                                        <Badge variant="outline">
-                                                            {doctor.specialist.name}
-                                                        </Badge>
+                                                        <Badge variant="outline">{doctor.specialist.name}</Badge>
                                                     ) : (
                                                         '-'
                                                     )}
@@ -194,10 +167,7 @@ export default function AdminDoctors({
             </div>
 
             <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-                <SheetContent
-                    side="right"
-                    className="flex w-full flex-col overflow-hidden sm:max-w-2xl"
-                >
+                <SheetContent side="right" className="flex w-full flex-col overflow-hidden sm:max-w-2xl">
                     <SheetHeader>
                         <SheetTitle>{editing ? 'Ubah Dokter' : 'Tambah Dokter'}</SheetTitle>
                         <SheetDescription>
@@ -246,12 +216,7 @@ export default function AdminDoctors({
                                                     <Input id="doctor_username" name="username" required />
                                                 </FormField>
                                                 <FormField label="Email" htmlFor="doctor_email" error={errors.email}>
-                                                    <Input
-                                                        id="doctor_email"
-                                                        name="email"
-                                                        type="email"
-                                                        required
-                                                    />
+                                                    <Input id="doctor_email" name="email" type="email" required />
                                                 </FormField>
                                                 <FormField
                                                     label="Password"
@@ -280,10 +245,7 @@ export default function AdminDoctors({
                                                             — Tanpa klinik —
                                                         </NativeSelectOption>
                                                         {clinics.map((item) => (
-                                                            <NativeSelectOption
-                                                                key={item.id}
-                                                                value={item.id}
-                                                            >
+                                                            <NativeSelectOption key={item.id} value={item.id}>
                                                                 {item.name}
                                                             </NativeSelectOption>
                                                         ))}
@@ -301,14 +263,10 @@ export default function AdminDoctors({
                                                 name="specialist_id"
                                                 className="w-full"
                                                 defaultValue={
-                                                    editing?.specialist_id
-                                                        ? String(editing.specialist_id)
-                                                        : ''
+                                                    editing?.specialist_id ? String(editing.specialist_id) : ''
                                                 }
                                             >
-                                                <NativeSelectOption value="">
-                                                    — Pilih spesialisasi —
-                                                </NativeSelectOption>
+                                                <NativeSelectOption value="">— Pilih spesialisasi —</NativeSelectOption>
                                                 {specialists.map((item) => (
                                                     <NativeSelectOption key={item.id} value={item.id}>
                                                         {item.name}
@@ -324,11 +282,7 @@ export default function AdminDoctors({
                                             />
                                         </FormField>
                                         <FormField label="No Telp 1" htmlFor="doctor_phone">
-                                            <Input
-                                                id="doctor_phone"
-                                                name="phone"
-                                                defaultValue={editing?.phone ?? ''}
-                                            />
+                                            <Input id="doctor_phone" name="phone" defaultValue={editing?.phone ?? ''} />
                                         </FormField>
                                         <FormField label="No Telp 2" htmlFor="doctor_phone_alt">
                                             <Input
@@ -346,9 +300,7 @@ export default function AdminDoctors({
                                                         className="w-full"
                                                         defaultValue={editing.gender ?? ''}
                                                     >
-                                                        <NativeSelectOption value="">
-                                                            — Pilih —
-                                                        </NativeSelectOption>
+                                                        <NativeSelectOption value="">— Pilih —</NativeSelectOption>
                                                         <NativeSelectOption value="Laki Laki">
                                                             Laki-Laki
                                                         </NativeSelectOption>
@@ -363,9 +315,7 @@ export default function AdminDoctors({
                                                         name="birth_date"
                                                         type="date"
                                                         defaultValue={
-                                                            editing.birth_date
-                                                                ? editing.birth_date.slice(0, 10)
-                                                                : ''
+                                                            editing.birth_date ? editing.birth_date.slice(0, 10) : ''
                                                         }
                                                     />
                                                 </FormField>
@@ -407,11 +357,7 @@ export default function AdminDoctors({
                                         Batal
                                     </Button>
                                     <Button type="submit" disabled={processing}>
-                                        {processing
-                                            ? 'Menyimpan...'
-                                            : editing
-                                              ? 'Simpan Perubahan'
-                                              : 'Simpan Dokter'}
+                                        {processing ? 'Menyimpan...' : editing ? 'Simpan Perubahan' : 'Simpan Dokter'}
                                     </Button>
                                 </SheetFooter>
                             </>

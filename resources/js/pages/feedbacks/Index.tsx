@@ -4,14 +4,7 @@ import { FormField } from '@/components/common/form-field';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-    Select,
-    SelectContent,
-    SelectGroup,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { Announcement, Feedback } from '@/types';
@@ -30,15 +23,10 @@ export default function FeedbacksIndex({
     announcements: Announcement[];
 }) {
     return (
-        <AppLayout
-            title="Feedback"
-            breadcrumbs={[{ title: 'Feedback' }]}
-        >
+        <AppLayout title="Feedback" breadcrumbs={[{ title: 'Feedback' }]}>
             <div className="space-y-6">
                 <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">
-                        Feedback &amp; Pengumuman
-                    </h1>
+                    <h1 className="text-2xl font-semibold tracking-tight">Feedback &amp; Pengumuman</h1>
                     <p className="text-sm text-muted-foreground">
                         Kirim laporan kendala atau permintaan fitur ke tim REMIO.
                     </p>
@@ -65,20 +53,11 @@ export default function FeedbacksIndex({
                         <CardTitle className="text-base">Kirim Masukan</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <Form
-                            action="/feedbacks"
-                            method="post"
-                            resetOnSuccess
-                            className="space-y-4"
-                        >
+                        <Form action="/feedbacks" method="post" resetOnSuccess className="space-y-4">
                             {({ errors, processing }) => (
                                 <>
                                     <FormField label="Kategori" htmlFor="category" error={errors.category}>
-                                        <Select
-                                            name="category"
-                                            defaultValue="Request Fitur"
-                                            items={categoryItems}
-                                        >
+                                        <Select name="category" defaultValue="Request Fitur" items={categoryItems}>
                                             <SelectTrigger id="category" className="w-full">
                                                 <SelectValue placeholder="Pilih kategori" />
                                             </SelectTrigger>
@@ -119,7 +98,7 @@ export default function FeedbacksIndex({
                                 {fb.replies?.map((r) => (
                                     <div key={r.id} className="rounded-md bg-muted p-2.5 text-xs">
                                         <p className="font-semibold">
-                                            {r.is_admin ? 'Admin REMIO' : r.user?.name ?? 'User'}
+                                            {r.is_admin ? 'Admin REMIO' : (r.user?.name ?? 'User')}
                                         </p>
                                         <p className="mt-0.5">{r.message}</p>
                                     </div>

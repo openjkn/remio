@@ -122,11 +122,7 @@ export default function Clinics({ clinic, canManage }: ClinicsProps) {
                             </div>
                         </div>
 
-                        <Form
-                            action={`/settings/clinics/${clinic.id}`}
-                            method="patch"
-                            className="space-y-4"
-                        >
+                        <Form action={`/settings/clinics/${clinic.id}`} method="patch" className="space-y-4">
                             {({ errors, processing }) => (
                                 <>
                                     <div className="grid gap-4 sm:grid-cols-2">

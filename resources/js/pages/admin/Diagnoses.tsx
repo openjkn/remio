@@ -7,22 +7,8 @@ import { PaginationBar } from '@/components/common/pagination-bar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetFooter,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { Diagnosis, Paginated } from '@/types';
 
@@ -101,22 +87,15 @@ export default function AdminDiagnoses({ diagnoses, filters }: DiagnosesIndexPro
                             <TableBody>
                                 {diagnoses.data.length === 0 ? (
                                     <TableRow>
-                                        <TableCell
-                                            colSpan={4}
-                                            className="py-8 text-center text-muted-foreground"
-                                        >
+                                        <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
                                             Tidak ada diagnosis ditemukan.
                                         </TableCell>
                                     </TableRow>
                                 ) : (
                                     diagnoses.data.map((item) => (
                                         <TableRow key={item.id}>
-                                            <TableCell className="font-mono text-xs font-medium">
-                                                {item.code}
-                                            </TableCell>
-                                            <TableCell className="font-mono text-xs">
-                                                {item.root_code || '-'}
-                                            </TableCell>
+                                            <TableCell className="font-mono text-xs font-medium">{item.code}</TableCell>
+                                            <TableCell className="font-mono text-xs">{item.root_code || '-'}</TableCell>
                                             <TableCell>{item.name}</TableCell>
                                             <TableCell>
                                                 <div className="flex justify-end gap-1.5">
@@ -186,11 +165,7 @@ export default function AdminDiagnoses({ diagnoses, filters }: DiagnosesIndexPro
                                             required
                                         />
                                     </FormField>
-                                    <FormField
-                                        label="Kode Root"
-                                        htmlFor="root_code"
-                                        error={errors.root_code}
-                                    >
+                                    <FormField label="Kode Root" htmlFor="root_code" error={errors.root_code}>
                                         <Input
                                             id="root_code"
                                             name="root_code"

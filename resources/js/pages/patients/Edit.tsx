@@ -4,14 +4,7 @@ import { FormField } from '@/components/common/form-field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectGroup,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { Patient } from '@/types';
@@ -52,20 +45,11 @@ export default function PatientsEdit({ patient }: { patient: Patient }) {
                                 </div>
 
                                 <FormField label="Nama Lengkap" htmlFor="name" error={errors.name}>
-                                    <Input
-                                        id="name"
-                                        name="name"
-                                        defaultValue={patient.name}
-                                        required
-                                    />
+                                    <Input id="name" name="name" defaultValue={patient.name} required />
                                 </FormField>
 
                                 <div className="grid gap-4 sm:grid-cols-2">
-                                    <FormField
-                                        label="Jenis Kelamin"
-                                        htmlFor="gender"
-                                        error={errors.gender}
-                                    >
+                                    <FormField label="Jenis Kelamin" htmlFor="gender" error={errors.gender}>
                                         <Select
                                             name="gender"
                                             defaultValue={patient.gender ?? 'Laki-Laki'}
@@ -86,11 +70,7 @@ export default function PatientsEdit({ patient }: { patient: Patient }) {
                                         </Select>
                                     </FormField>
 
-                                    <FormField
-                                        label="Tanggal Lahir"
-                                        htmlFor="birth_date"
-                                        error={errors.birth_date}
-                                    >
+                                    <FormField label="Tanggal Lahir" htmlFor="birth_date" error={errors.birth_date}>
                                         <Input
                                             id="birth_date"
                                             name="birth_date"
@@ -102,11 +82,7 @@ export default function PatientsEdit({ patient }: { patient: Patient }) {
 
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <FormField label="No. Telepon" htmlFor="phone" error={errors.phone}>
-                                        <Input
-                                            id="phone"
-                                            name="phone"
-                                            defaultValue={patient.phone ?? ''}
-                                        />
+                                        <Input id="phone" name="phone" defaultValue={patient.phone ?? ''} />
                                     </FormField>
 
                                     <FormField label="Email" htmlFor="email" error={errors.email}>
@@ -120,11 +96,7 @@ export default function PatientsEdit({ patient }: { patient: Patient }) {
                                 </div>
 
                                 <div className="grid gap-4 sm:grid-cols-2">
-                                    <FormField
-                                        label="Pekerjaan"
-                                        htmlFor="occupation"
-                                        error={errors.occupation}
-                                    >
+                                    <FormField label="Pekerjaan" htmlFor="occupation" error={errors.occupation}>
                                         <Input
                                             id="occupation"
                                             name="occupation"
@@ -154,11 +126,7 @@ export default function PatientsEdit({ patient }: { patient: Patient }) {
                                     />
                                 </FormField>
 
-                                <FormField
-                                    label="Riwayat Alergi"
-                                    htmlFor="allergies"
-                                    error={errors.allergies}
-                                >
+                                <FormField label="Riwayat Alergi" htmlFor="allergies" error={errors.allergies}>
                                     <Textarea
                                         id="allergies"
                                         name="allergies"

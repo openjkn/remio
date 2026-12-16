@@ -5,22 +5,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectGroup,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { ClinicMember, SharedProps } from '@/types';
 
@@ -40,25 +26,18 @@ export default function DoctorsIndex({ members, canManage }: DoctorsIndexProps) 
     const currentUserId = props.auth?.user?.id;
 
     return (
-        <AppLayout
-            title="Dokter & Staf"
-            breadcrumbs={[{ title: 'Dokter & Staf' }]}
-        >
+        <AppLayout title="Dokter & Staf" breadcrumbs={[{ title: 'Dokter & Staf' }]}>
             <div className="space-y-6">
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">Dokter &amp; Staf</h1>
-                    <p className="text-sm text-muted-foreground">
-                        Kelola dokter dan tenaga medis pada klinik aktif.
-                    </p>
+                    <p className="text-sm text-muted-foreground">Kelola dokter dan tenaga medis pada klinik aktif.</p>
                 </div>
 
                 {canManage && (
                     <Card>
                         <CardHeader>
                             <CardTitle className="text-base">Tambah Dokter / Staf</CardTitle>
-                            <CardDescription>
-                                Buat akun baru dan tautkan ke klinik ini.
-                            </CardDescription>
+                            <CardDescription>Buat akun baru dan tautkan ke klinik ini.</CardDescription>
                         </CardHeader>
                         <CardContent>
                             <Form
@@ -73,11 +52,7 @@ export default function DoctorsIndex({ members, canManage }: DoctorsIndexProps) 
                                             <Input id="name" name="name" required />
                                         </FormField>
 
-                                        <FormField
-                                            label="Username"
-                                            htmlFor="username"
-                                            error={errors.username}
-                                        >
+                                        <FormField label="Username" htmlFor="username" error={errors.username}>
                                             <Input id="username" name="username" required />
                                         </FormField>
 
@@ -85,17 +60,8 @@ export default function DoctorsIndex({ members, canManage }: DoctorsIndexProps) 
                                             <Input id="email" name="email" type="email" required />
                                         </FormField>
 
-                                        <FormField
-                                            label="Kata Sandi"
-                                            htmlFor="password"
-                                            error={errors.password}
-                                        >
-                                            <Input
-                                                id="password"
-                                                name="password"
-                                                type="password"
-                                                required
-                                            />
+                                        <FormField label="Kata Sandi" htmlFor="password" error={errors.password}>
+                                            <Input id="password" name="password" type="password" required />
                                         </FormField>
 
                                         <FormField label="Peran" htmlFor="role" error={errors.role}>
@@ -145,9 +111,7 @@ export default function DoctorsIndex({ members, canManage }: DoctorsIndexProps) 
                             <TableBody>
                                 {members.map((member) => (
                                     <TableRow key={member.id}>
-                                        <TableCell className="font-medium">
-                                            {member.user?.name ?? '-'}
-                                        </TableCell>
+                                        <TableCell className="font-medium">{member.user?.name ?? '-'}</TableCell>
                                         <TableCell className="font-mono text-xs">
                                             {member.user?.username ?? '-'}
                                         </TableCell>
@@ -164,9 +128,7 @@ export default function DoctorsIndex({ members, canManage }: DoctorsIndexProps) 
                                                     <Button
                                                         size="xs"
                                                         variant="destructive"
-                                                        onClick={() =>
-                                                            router.delete(`/doctors/${member.id}`)
-                                                        }
+                                                        onClick={() => router.delete(`/doctors/${member.id}`)}
                                                     >
                                                         Hapus
                                                     </Button>

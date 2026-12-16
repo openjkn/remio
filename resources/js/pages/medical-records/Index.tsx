@@ -7,14 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { MedicalRecord } from '@/types';
 
@@ -88,16 +81,11 @@ export default function MedicalRecordsIndex({
     }
 
     return (
-        <AppLayout
-            title="Rekam Medis"
-            breadcrumbs={[{ title: 'Rekam Medis' }]}
-        >
+        <AppLayout title="Rekam Medis" breadcrumbs={[{ title: 'Rekam Medis' }]}>
             <div className="space-y-6">
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">Rekam Medis</h1>
-                    <p className="text-sm text-muted-foreground">
-                        Catatan pemeriksaan SOAP dan diagnosis pasien.
-                    </p>
+                    <p className="text-sm text-muted-foreground">Catatan pemeriksaan SOAP dan diagnosis pasien.</p>
                 </div>
 
                 <Card>
@@ -132,10 +120,7 @@ export default function MedicalRecordsIndex({
                             <TableBody>
                                 {records.length === 0 ? (
                                     <TableRow>
-                                        <TableCell
-                                            colSpan={7}
-                                            className="py-8 text-center text-muted-foreground"
-                                        >
+                                        <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
                                             Belum ada rekam medis.
                                         </TableCell>
                                     </TableRow>
@@ -148,13 +133,10 @@ export default function MedicalRecordsIndex({
                                             <TableCell className="font-mono text-xs">
                                                 {rec.patient?.mr ?? '-'}
                                             </TableCell>
-                                            <TableCell className="font-medium">
-                                                {rec.patient?.name ?? '-'}
-                                            </TableCell>
+                                            <TableCell className="font-medium">{rec.patient?.name ?? '-'}</TableCell>
                                             <TableCell>
                                                 <Badge variant="outline">
-                                                    {specialtyLabel[rec.specialty_type] ??
-                                                        rec.specialty_type}
+                                                    {specialtyLabel[rec.specialty_type] ?? rec.specialty_type}
                                                 </Badge>
                                             </TableCell>
                                             <TableCell className="max-w-xs truncate">
@@ -176,9 +158,7 @@ export default function MedicalRecordsIndex({
                                                         size="xs"
                                                         variant="outline"
                                                         nativeButton={false}
-                                                        render={
-                                                            <Link href={`/medical-records/${rec.id}`} />
-                                                        }
+                                                        render={<Link href={`/medical-records/${rec.id}`} />}
                                                     >
                                                         Detail
                                                     </Button>
@@ -187,11 +167,7 @@ export default function MedicalRecordsIndex({
                                                             size="xs"
                                                             variant="outline"
                                                             nativeButton={false}
-                                                            render={
-                                                                <Link
-                                                                    href={`/medical-records/${rec.id}/edit`}
-                                                                />
-                                                            }
+                                                            render={<Link href={`/medical-records/${rec.id}/edit`} />}
                                                         >
                                                             <Pencil className="mr-1 size-3" />
                                                             Ubah
@@ -212,10 +188,7 @@ export default function MedicalRecordsIndex({
                         <CardTitle className="text-base">Backup Rekam Medis</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <form
-                            onSubmit={handleBackup}
-                            className="flex flex-wrap items-end gap-3"
-                        >
+                        <form onSubmit={handleBackup} className="flex flex-wrap items-end gap-3">
                             <FormField label="Dari" htmlFor="date_start">
                                 <Input
                                     id="date_start"

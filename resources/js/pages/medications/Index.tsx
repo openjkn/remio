@@ -8,26 +8,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import {
-    NativeSelect,
-    NativeSelectOption,
-} from '@/components/ui/native-select';
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetFooter,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { DrugCategory, Medication, Paginated } from '@/types';
@@ -42,11 +25,7 @@ function dateValue(value: string | null | undefined): string {
     return value ? value.slice(0, 10) : '';
 }
 
-export default function MedicationsIndex({
-    medications,
-    categories,
-    filters,
-}: MedicationsIndexProps) {
+export default function MedicationsIndex({ medications, categories, filters }: MedicationsIndexProps) {
     const [q, setQ] = useState(filters.q ?? '');
     const [sheetOpen, setSheetOpen] = useState(false);
     const [active, setActive] = useState<Medication | null>(null);
@@ -77,17 +56,12 @@ export default function MedicationsIndex({
         'w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-border [&_select]:bg-card [&_select]:py-1.5';
 
     return (
-        <AppLayout
-            title="Obat"
-            breadcrumbs={[{ title: 'Obat' }]}
-        >
+        <AppLayout title="Obat" breadcrumbs={[{ title: 'Obat' }]}>
             <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <h1 className="text-2xl font-semibold tracking-tight">Obat</h1>
-                        <p className="text-sm text-muted-foreground">
-                            Kelola master obat, harga, dan stok klinik.
-                        </p>
+                        <p className="text-sm text-muted-foreground">Kelola master obat, harga, dan stok klinik.</p>
                     </div>
                     <Button type="button" onClick={openCreate}>
                         <Plus />
@@ -130,10 +104,7 @@ export default function MedicationsIndex({
                                 <TableBody>
                                     {medications.data.length === 0 ? (
                                         <TableRow>
-                                            <TableCell
-                                                colSpan={9}
-                                                className="py-8 text-center text-muted-foreground"
-                                            >
+                                            <TableCell colSpan={9} className="py-8 text-center text-muted-foreground">
                                                 Belum ada data obat.
                                             </TableCell>
                                         </TableRow>
@@ -143,30 +114,18 @@ export default function MedicationsIndex({
                                                 <TableCell className="text-xs text-muted-foreground">
                                                     {(medications.from ?? 1) + index}
                                                 </TableCell>
-                                                <TableCell className="font-medium">
-                                                    {med.brand_name}
-                                                </TableCell>
+                                                <TableCell className="font-medium">{med.brand_name}</TableCell>
                                                 <TableCell>{med.manufacturer || '-'}</TableCell>
                                                 <TableCell>{med.generic_name || '-'}</TableCell>
-                                                <TableCell>
-                                                    {med.category?.name ?? '-'}
-                                                </TableCell>
+                                                <TableCell>{med.category?.name ?? '-'}</TableCell>
                                                 <TableCell className="whitespace-nowrap text-xs">
-                                                    {med.expires_at
-                                                        ? dateValue(med.expires_at)
-                                                        : '-'}
+                                                    {med.expires_at ? dateValue(med.expires_at) : '-'}
                                                 </TableCell>
                                                 <TableCell className="text-right">
                                                     Rp {med.sell_price.toLocaleString('id-ID')}
                                                 </TableCell>
                                                 <TableCell className="text-right">
-                                                    <Badge
-                                                        variant={
-                                                            med.stock < 30
-                                                                ? 'destructive'
-                                                                : 'secondary'
-                                                        }
-                                                    >
+                                                    <Badge variant={med.stock < 30 ? 'destructive' : 'secondary'}>
                                                         {med.stock}
                                                     </Badge>
                                                 </TableCell>
@@ -177,11 +136,7 @@ export default function MedicationsIndex({
                                                             variant="outline"
                                                             title="Stok"
                                                             nativeButton={false}
-                                                            render={
-                                                                <Link
-                                                                    href={`/medications/${med.id}/stocks`}
-                                                                />
-                                                            }
+                                                            render={<Link href={`/medications/${med.id}/stocks`} />}
                                                         >
                                                             <History />
                                                         </Button>
@@ -225,10 +180,7 @@ export default function MedicationsIndex({
             </div>
 
             <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-                <SheetContent
-                    side="right"
-                    className="flex w-full flex-col overflow-hidden sm:max-w-2xl"
-                >
+                <SheetContent side="right" className="flex w-full flex-col overflow-hidden sm:max-w-2xl">
                     <SheetHeader>
                         <SheetTitle>{active ? 'Ubah Obat' : 'Obat Baru'}</SheetTitle>
                         <SheetDescription>
@@ -249,11 +201,7 @@ export default function MedicationsIndex({
                             <>
                                 <div className="flex-1 space-y-4 overflow-y-auto px-4 pb-4">
                                     <div className="grid gap-4 sm:grid-cols-2">
-                                        <FormField
-                                            label="Nama Merk"
-                                            htmlFor="brand_name"
-                                            error={errors.brand_name}
-                                        >
+                                        <FormField label="Nama Merk" htmlFor="brand_name" error={errors.brand_name}>
                                             <Input
                                                 id="brand_name"
                                                 name="brand_name"
@@ -261,11 +209,7 @@ export default function MedicationsIndex({
                                                 required
                                             />
                                         </FormField>
-                                        <FormField
-                                            label="Pabrikan"
-                                            htmlFor="manufacturer"
-                                            error={errors.manufacturer}
-                                        >
+                                        <FormField label="Pabrikan" htmlFor="manufacturer" error={errors.manufacturer}>
                                             <Input
                                                 id="manufacturer"
                                                 name="manufacturer"
@@ -283,29 +227,16 @@ export default function MedicationsIndex({
                                                 defaultValue={active?.generic_name ?? ''}
                                             />
                                         </FormField>
-                                        <FormField
-                                            label="Golongan"
-                                            htmlFor="category_id"
-                                            error={errors.category_id}
-                                        >
+                                        <FormField label="Golongan" htmlFor="category_id" error={errors.category_id}>
                                             <NativeSelect
                                                 id="category_id"
                                                 name="category_id"
                                                 className={selectClass}
-                                                defaultValue={
-                                                    active?.category_id
-                                                        ? String(active.category_id)
-                                                        : ''
-                                                }
+                                                defaultValue={active?.category_id ? String(active.category_id) : ''}
                                             >
-                                                <NativeSelectOption value="">
-                                                    -- Pilih Golongan --
-                                                </NativeSelectOption>
+                                                <NativeSelectOption value="">-- Pilih Golongan --</NativeSelectOption>
                                                 {categories.map((cat) => (
-                                                    <NativeSelectOption
-                                                        key={cat.id}
-                                                        value={cat.id}
-                                                    >
+                                                    <NativeSelectOption key={cat.id} value={cat.id}>
                                                         {cat.name}
                                                     </NativeSelectOption>
                                                 ))}
@@ -321,11 +252,7 @@ export default function MedicationsIndex({
                                                 defaultValue={active?.dosage ?? 0}
                                             />
                                         </FormField>
-                                        <FormField
-                                            label="Kemasan"
-                                            htmlFor="packaging"
-                                            error={errors.packaging}
-                                        >
+                                        <FormField label="Kemasan" htmlFor="packaging" error={errors.packaging}>
                                             <Input
                                                 id="packaging"
                                                 name="packaging"
@@ -359,11 +286,7 @@ export default function MedicationsIndex({
                                                 defaultValue={dateValue(active?.expires_at)}
                                             />
                                         </FormField>
-                                        <FormField
-                                            label="Harga Beli (Rp)"
-                                            htmlFor="buy_price"
-                                            error={errors.buy_price}
-                                        >
+                                        <FormField label="Harga Beli (Rp)" htmlFor="buy_price" error={errors.buy_price}>
                                             <Input
                                                 id="buy_price"
                                                 name="buy_price"
@@ -395,11 +318,7 @@ export default function MedicationsIndex({
                                             />
                                         </FormField>
                                     </div>
-                                    <FormField
-                                        label="Spesifikasi"
-                                        htmlFor="specification"
-                                        error={errors.specification}
-                                    >
+                                    <FormField label="Spesifikasi" htmlFor="specification" error={errors.specification}>
                                         <Textarea
                                             id="specification"
                                             name="specification"
@@ -418,11 +337,7 @@ export default function MedicationsIndex({
                                         Batal
                                     </Button>
                                     <Button type="submit" disabled={processing}>
-                                        {processing
-                                            ? 'Menyimpan...'
-                                            : active
-                                              ? 'Simpan Perubahan'
-                                              : 'Simpan Obat'}
+                                        {processing ? 'Menyimpan...' : active ? 'Simpan Perubahan' : 'Simpan Obat'}
                                     </Button>
                                 </SheetFooter>
                             </>

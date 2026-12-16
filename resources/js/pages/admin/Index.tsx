@@ -21,18 +21,9 @@ interface AdminIndexProps {
     specialists: Specialist[];
 }
 
-export default function AdminIndex({
-    stats,
-    clinics,
-    announcements,
-    diagnoses,
-    specialists,
-}: AdminIndexProps) {
+export default function AdminIndex({ stats, clinics, announcements, diagnoses, specialists }: AdminIndexProps) {
     return (
-        <AppLayout
-            title="Panel Admin"
-            breadcrumbs={[{ title: 'Panel Admin' }]}
-        >
+        <AppLayout title="Panel Admin" breadcrumbs={[{ title: 'Panel Admin' }]}>
             <div className="space-y-6">
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">Panel Admin Platform</h1>
@@ -52,17 +43,13 @@ export default function AdminIndex({
                         <CardHeader className="pb-2">
                             <CardTitle className="text-sm font-medium">Total Klinik</CardTitle>
                         </CardHeader>
-                        <CardContent className="text-2xl font-semibold">
-                            {stats.clinics}
-                        </CardContent>
+                        <CardContent className="text-2xl font-semibold">{stats.clinics}</CardContent>
                     </Card>
                     <Card>
                         <CardHeader className="pb-2">
                             <CardTitle className="text-sm font-medium">Total Pasien</CardTitle>
                         </CardHeader>
-                        <CardContent className="text-2xl font-semibold">
-                            {stats.patients}
-                        </CardContent>
+                        <CardContent className="text-2xl font-semibold">{stats.patients}</CardContent>
                     </Card>
                 </div>
 
@@ -78,9 +65,7 @@ export default function AdminIndex({
                             >
                                 <div>
                                     <p className="font-medium">{clinic.name}</p>
-                                    <p className="text-xs text-muted-foreground">
-                                        Kuota RM: {clinic.max_rm}
-                                    </p>
+                                    <p className="text-xs text-muted-foreground">Kuota RM: {clinic.max_rm}</p>
                                 </div>
                                 <Button
                                     size="xs"
@@ -105,12 +90,7 @@ export default function AdminIndex({
                             <CardTitle className="text-base">Terbitkan Pengumuman</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            <Form
-                                action="/admin/announcements"
-                                method="post"
-                                resetOnSuccess
-                                className="space-y-3"
-                            >
+                            <Form action="/admin/announcements" method="post" resetOnSuccess className="space-y-3">
                                 {({ errors, processing }) => (
                                     <>
                                         <FormField label="Judul" htmlFor="title" error={errors.title}>
@@ -165,19 +145,10 @@ export default function AdminIndex({
                                 )}
                             </Form>
 
-                            <Form
-                                action="/admin/specialists"
-                                method="post"
-                                resetOnSuccess
-                                className="flex gap-2"
-                            >
+                            <Form action="/admin/specialists" method="post" resetOnSuccess className="flex gap-2">
                                 {({ processing }) => (
                                     <>
-                                        <Input
-                                            name="name"
-                                            placeholder="Tambah spesialisasi..."
-                                            required
-                                        />
+                                        <Input name="name" placeholder="Tambah spesialisasi..." required />
                                         <Button type="submit" size="sm" disabled={processing}>
                                             Tambah
                                         </Button>

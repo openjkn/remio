@@ -15,12 +15,7 @@ interface SettingsLayoutProps {
     children: ReactNode;
 }
 
-export function SettingsLayout({
-    title,
-    description,
-    breadcrumbs,
-    children,
-}: SettingsLayoutProps) {
+export function SettingsLayout({ title, description, breadcrumbs, children }: SettingsLayoutProps) {
     const { url } = usePage();
 
     return (
@@ -43,10 +38,7 @@ export function SettingsLayout({
                                     <Button
                                         key={href}
                                         variant={active ? 'secondary' : 'ghost'}
-                                        className={cn(
-                                            'justify-start gap-2',
-                                            active && 'font-medium',
-                                        )}
+                                        className={cn('justify-start gap-2', active && 'font-medium')}
                                         nativeButton={false}
                                         render={<Link href={href} />}
                                     >

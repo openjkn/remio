@@ -7,22 +7,8 @@ import { PaginationBar } from '@/components/common/pagination-bar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetFooter,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { Paginated, Specialist } from '@/types';
 
@@ -57,17 +43,12 @@ export default function AdminSpecialists({ specialists, filters }: SpecialistsIn
     }
 
     return (
-        <AppLayout
-            title="Spesialis"
-            breadcrumbs={[{ title: 'Admin' }, { title: 'Spesialis' }]}
-        >
+        <AppLayout title="Spesialis" breadcrumbs={[{ title: 'Admin' }, { title: 'Spesialis' }]}>
             <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <h1 className="text-2xl font-semibold tracking-tight">Spesialis</h1>
-                        <p className="text-sm text-muted-foreground">
-                            Master spesialisasi dokter pada platform.
-                        </p>
+                        <p className="text-sm text-muted-foreground">Master spesialisasi dokter pada platform.</p>
                     </div>
                     <Button type="button" onClick={openCreate}>
                         <Plus />
@@ -103,19 +84,14 @@ export default function AdminSpecialists({ specialists, filters }: SpecialistsIn
                             <TableBody>
                                 {specialists.data.length === 0 ? (
                                     <TableRow>
-                                        <TableCell
-                                            colSpan={3}
-                                            className="py-8 text-center text-muted-foreground"
-                                        >
+                                        <TableCell colSpan={3} className="py-8 text-center text-muted-foreground">
                                             Belum ada spesialisasi.
                                         </TableCell>
                                     </TableRow>
                                 ) : (
                                     specialists.data.map((item) => (
                                         <TableRow key={item.id}>
-                                            <TableCell className="font-mono text-xs">
-                                                {item.id}
-                                            </TableCell>
+                                            <TableCell className="font-mono text-xs">{item.id}</TableCell>
                                             <TableCell className="font-medium">{item.name}</TableCell>
                                             <TableCell>
                                                 <div className="flex justify-end gap-1.5">
@@ -160,9 +136,7 @@ export default function AdminSpecialists({ specialists, filters }: SpecialistsIn
                     <SheetHeader>
                         <SheetTitle>{editing ? 'Ubah Spesialis' : 'Tambah Spesialis'}</SheetTitle>
                         <SheetDescription>
-                            {editing
-                                ? 'Perbarui nama spesialisasi dokter.'
-                                : 'Tambahkan master spesialisasi baru.'}
+                            {editing ? 'Perbarui nama spesialisasi dokter.' : 'Tambahkan master spesialisasi baru.'}
                         </SheetDescription>
                     </SheetHeader>
                     <Form
@@ -176,11 +150,7 @@ export default function AdminSpecialists({ specialists, filters }: SpecialistsIn
                         {({ errors, processing }) => (
                             <>
                                 <div className="flex-1 space-y-4 overflow-y-auto px-4 pb-4">
-                                    <FormField
-                                        label="Nama Spesialisasi"
-                                        htmlFor="specialist_name"
-                                        error={errors.name}
-                                    >
+                                    <FormField label="Nama Spesialisasi" htmlFor="specialist_name" error={errors.name}>
                                         <Input
                                             id="specialist_name"
                                             name="name"

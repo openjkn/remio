@@ -10,11 +10,7 @@ export default function ResetLinkExpired() {
             heading="Tautan Tidak Valid"
             description="Tautan atur ulang kata sandi ini sudah kedaluwarsa atau pernah digunakan."
         >
-            <Button
-                className="w-full"
-                nativeButton={false}
-                render={<Link href="/forgot-password" />}
-            >
+            <Button className="w-full" nativeButton={false} render={<Link href="/forgot-password" />}>
                 Minta Tautan Baru
             </Button>
         </AuthLayout>

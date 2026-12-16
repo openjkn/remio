@@ -8,26 +8,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import {
-    NativeSelect,
-    NativeSelectOption,
-} from '@/components/ui/native-select';
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetFooter,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { ClinicOption, Paginated, SharedProps, User } from '@/types';
 
@@ -91,9 +74,7 @@ export default function AdminUsers({ users, clinics, filters }: UsersIndexProps)
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <h1 className="text-2xl font-semibold tracking-tight">User</h1>
-                        <p className="text-sm text-muted-foreground">
-                            Kelola akun pengguna dan perannya di klinik.
-                        </p>
+                        <p className="text-sm text-muted-foreground">Kelola akun pengguna dan perannya di klinik.</p>
                     </div>
                     <Button type="button" onClick={openCreate}>
                         <Plus />
@@ -132,34 +113,22 @@ export default function AdminUsers({ users, clinics, filters }: UsersIndexProps)
                             <TableBody>
                                 {users.data.length === 0 ? (
                                     <TableRow>
-                                        <TableCell
-                                            colSpan={6}
-                                            className="py-8 text-center text-muted-foreground"
-                                        >
+                                        <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                                             Tidak ada pengguna ditemukan.
                                         </TableCell>
                                     </TableRow>
                                 ) : (
                                     users.data.map((user) => (
                                         <TableRow key={user.id}>
-                                            <TableCell className="font-mono text-xs">
-                                                {user.username ?? '-'}
-                                            </TableCell>
+                                            <TableCell className="font-mono text-xs">{user.username ?? '-'}</TableCell>
                                             <TableCell className="font-medium">{user.name}</TableCell>
                                             <TableCell>{user.email}</TableCell>
+                                            <TableCell>{user.current_clinic?.name ?? '-'}</TableCell>
                                             <TableCell>
-                                                {user.current_clinic?.name ?? '-'}
-                                            </TableCell>
-                                            <TableCell>
-                                                <Badge
-                                                    variant={
-                                                        user.role === 'admin' ? 'default' : 'outline'
-                                                    }
-                                                >
+                                                <Badge variant={user.role === 'admin' ? 'default' : 'outline'}>
                                                     {user.role === 'admin'
                                                         ? 'Admin Platform'
-                                                        : roleLabels[user.clinic_role ?? ''] ??
-                                                          'Member'}
+                                                        : (roleLabels[user.clinic_role ?? ''] ?? 'Member')}
                                                 </Badge>
                                             </TableCell>
                                             <TableCell className="text-right">
@@ -202,10 +171,7 @@ export default function AdminUsers({ users, clinics, filters }: UsersIndexProps)
             </div>
 
             <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-                <SheetContent
-                    side="right"
-                    className="flex w-full flex-col overflow-hidden sm:max-w-lg"
-                >
+                <SheetContent side="right" className="flex w-full flex-col overflow-hidden sm:max-w-lg">
                     <SheetHeader>
                         <SheetTitle>{editing ? 'Ubah Pengguna' : 'Buat Pengguna'}</SheetTitle>
                         <SheetDescription>
@@ -234,11 +200,7 @@ export default function AdminUsers({ users, clinics, filters }: UsersIndexProps)
                                         />
                                     </FormField>
                                     <FormField label="Nama Lengkap" htmlFor="name" error={errors.name}>
-                                        <Input
-                                            id="name"
-                                            name="name"
-                                            defaultValue={editing?.name ?? ''}
-                                        />
+                                        <Input id="name" name="name" defaultValue={editing?.name ?? ''} />
                                     </FormField>
                                     <FormField label="Email" htmlFor="email" error={errors.email}>
                                         <Input
@@ -260,9 +222,7 @@ export default function AdminUsers({ users, clinics, filters }: UsersIndexProps)
                                             type="password"
                                             minLength={8}
                                             required={!editing}
-                                            placeholder={
-                                                editing ? 'Kosongkan jika tidak diubah' : undefined
-                                            }
+                                            placeholder={editing ? 'Kosongkan jika tidak diubah' : undefined}
                                         />
                                     </FormField>
                                     <FormField label="Peran" htmlFor="role" error={errors.role}>
@@ -273,10 +233,7 @@ export default function AdminUsers({ users, clinics, filters }: UsersIndexProps)
                                             defaultValue={editing ? editRoleFor(editing) : 'staff'}
                                         >
                                             {roleItems.map((item) => (
-                                                <NativeSelectOption
-                                                    key={item.value}
-                                                    value={item.value}
-                                                >
+                                                <NativeSelectOption key={item.value} value={item.value}>
                                                     {item.label}
                                                 </NativeSelectOption>
                                             ))}
@@ -293,14 +250,10 @@ export default function AdminUsers({ users, clinics, filters }: UsersIndexProps)
                                             name="clinic_id"
                                             className="w-full"
                                             defaultValue={
-                                                editing?.current_clinic_id
-                                                    ? String(editing.current_clinic_id)
-                                                    : ''
+                                                editing?.current_clinic_id ? String(editing.current_clinic_id) : ''
                                             }
                                         >
-                                            <NativeSelectOption value="">
-                                                — Tanpa klinik —
-                                            </NativeSelectOption>
+                                            <NativeSelectOption value="">— Tanpa klinik —</NativeSelectOption>
                                             {clinics.map((clinic) => (
                                                 <NativeSelectOption key={clinic.id} value={clinic.id}>
                                                     {clinic.name}
@@ -319,11 +272,7 @@ export default function AdminUsers({ users, clinics, filters }: UsersIndexProps)
                                         Batal
                                     </Button>
                                     <Button type="submit" disabled={processing}>
-                                        {processing
-                                            ? 'Menyimpan...'
-                                            : editing
-                                              ? 'Simpan Perubahan'
-                                              : 'Simpan Pengguna'}
+                                        {processing ? 'Menyimpan...' : editing ? 'Simpan Perubahan' : 'Simpan Pengguna'}
                                     </Button>
                                 </SheetFooter>
                             </>

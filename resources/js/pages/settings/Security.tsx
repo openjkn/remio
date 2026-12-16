@@ -24,9 +24,7 @@ export default function Security() {
             <Card>
                 <CardHeader>
                     <CardTitle>Metode Autentikasi</CardTitle>
-                    <CardDescription>
-                        Ringkasan metode masuk yang aktif pada akun Anda.
-                    </CardDescription>
+                    <CardDescription>Ringkasan metode masuk yang aktif pada akun Anda.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
                     <div className="space-y-4 rounded-lg border p-3">
@@ -50,11 +48,7 @@ export default function Security() {
                                 size="sm"
                                 onClick={() => setShowPasswordForm((prev) => !prev)}
                             >
-                                {showPasswordForm
-                                    ? 'Tutup'
-                                    : hasPassword
-                                      ? 'Ubah Kata Sandi'
-                                      : 'Atur Kata Sandi'}
+                                {showPasswordForm ? 'Tutup' : hasPassword ? 'Ubah Kata Sandi' : 'Atur Kata Sandi'}
                             </Button>
                         </div>
 
@@ -191,11 +185,7 @@ export default function Security() {
                         >
                             {({ errors, processing }) => (
                                 <>
-                                    <FormField
-                                        label="Kata Sandi Saat Ini"
-                                        htmlFor="password"
-                                        error={errors.password}
-                                    >
+                                    <FormField label="Kata Sandi Saat Ini" htmlFor="password" error={errors.password}>
                                         <PasswordInput
                                             id="password"
                                             name="password"
@@ -205,9 +195,7 @@ export default function Security() {
                                     </FormField>
 
                                     <Button type="submit" variant="outline" disabled={processing}>
-                                        {processing
-                                            ? 'Memproses...'
-                                            : 'Keluar dari Sesi Lain'}
+                                        {processing ? 'Memproses...' : 'Keluar dari Sesi Lain'}
                                     </Button>
                                 </>
                             )}
@@ -217,11 +205,7 @@ export default function Security() {
                             <p className="text-sm text-muted-foreground">
                                 Atur kata sandi terlebih dahulu untuk mengelola sesi perangkat lain.
                             </p>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setShowPasswordForm(true)}
-                            >
+                            <Button type="button" variant="outline" onClick={() => setShowPasswordForm(true)}>
                                 Atur Kata Sandi
                             </Button>
                         </div>

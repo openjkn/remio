@@ -2,14 +2,7 @@ import { Link } from '@inertiajs/react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
 
 interface HplRow {
@@ -30,10 +23,7 @@ export default function HplIndex({ rows, period, title }: HplIndexProps) {
     return (
         <AppLayout
             title={title}
-            breadcrumbs={[
-                { title: 'Rekam Medis', href: '/medical-records' },
-                { title: 'Pasien HPL' },
-            ]}
+            breadcrumbs={[{ title: 'Rekam Medis', href: '/medical-records' }, { title: 'Pasien HPL' }]}
         >
             <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
@@ -82,40 +72,25 @@ export default function HplIndex({ rows, period, title }: HplIndexProps) {
                             <TableBody>
                                 {rows.length === 0 ? (
                                     <TableRow>
-                                        <TableCell
-                                            colSpan={6}
-                                            className="py-8 text-center text-muted-foreground"
-                                        >
+                                        <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                                             Tidak ada pasien dengan HPL pada periode ini.
                                         </TableCell>
                                     </TableRow>
                                 ) : (
                                     rows.map((row, index) => (
                                         <TableRow key={row.id}>
-                                            <TableCell className="text-xs text-muted-foreground">
-                                                {index + 1}
-                                            </TableCell>
-                                            <TableCell className="font-mono text-xs">
-                                                {row.patient_mr || '-'}
-                                            </TableCell>
-                                            <TableCell className="font-medium">
-                                                {row.patient_name || '-'}
-                                            </TableCell>
-                                            <TableCell className="font-mono text-xs">
-                                                {row.record_date}
-                                            </TableCell>
-                                            <TableCell className="font-mono text-xs font-medium">
-                                                {row.hpl}
-                                            </TableCell>
+                                            <TableCell className="text-xs text-muted-foreground">{index + 1}</TableCell>
+                                            <TableCell className="font-mono text-xs">{row.patient_mr || '-'}</TableCell>
+                                            <TableCell className="font-medium">{row.patient_name || '-'}</TableCell>
+                                            <TableCell className="font-mono text-xs">{row.record_date}</TableCell>
+                                            <TableCell className="font-mono text-xs font-medium">{row.hpl}</TableCell>
                                             <TableCell className="text-right">
                                                 <div className="flex justify-end gap-1.5">
                                                     <Button
                                                         size="xs"
                                                         variant="outline"
                                                         nativeButton={false}
-                                                        render={
-                                                            <Link href={`/medical-records/${row.id}`} />
-                                                        }
+                                                        render={<Link href={`/medical-records/${row.id}`} />}
                                                     >
                                                         Detail RM
                                                     </Button>
@@ -123,11 +98,7 @@ export default function HplIndex({ rows, period, title }: HplIndexProps) {
                                                         size="xs"
                                                         variant="outline"
                                                         nativeButton={false}
-                                                        render={
-                                                            <Link
-                                                                href={`/medical-records/${row.id}/print`}
-                                                            />
-                                                        }
+                                                        render={<Link href={`/medical-records/${row.id}/print`} />}
                                                     >
                                                         Unduh RM
                                                     </Button>
@@ -136,9 +107,7 @@ export default function HplIndex({ rows, period, title }: HplIndexProps) {
                                                         variant="outline"
                                                         nativeButton={false}
                                                         render={
-                                                            <Link
-                                                                href={`/medical-records/${row.id}/prescription`}
-                                                            />
+                                                            <Link href={`/medical-records/${row.id}/prescription`} />
                                                         }
                                                     >
                                                         Resep

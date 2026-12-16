@@ -6,7 +6,7 @@ export interface User {
     email_verified_at: string | null;
     provider: string | null;
     avatar: string | null;
-    role: 'admin' | 'member' | string;
+    role: 'admin' | 'member' | (string & {});
     current_clinic_id: number | null;
     suspended_at: string | null;
     created_at: string;
@@ -55,7 +55,7 @@ export interface ClinicMember {
     id: number;
     clinic_id: number;
     user_id: number;
-    role: 'owner' | 'admin' | 'doctor' | 'staff' | string;
+    role: 'owner' | 'admin' | 'doctor' | 'staff' | (string & {});
     created_at: string;
     updated_at: string;
     clinic?: Clinic;
@@ -88,7 +88,7 @@ export interface PatientSchedule {
     agenda: string;
     notes: string | null;
     next_visit: string;
-    status: 'scheduled' | 'completed' | 'cancelled' | string;
+    status: 'scheduled' | 'completed' | 'cancelled' | (string & {});
     created_at: string;
     updated_at: string;
     patient?: Patient;
@@ -103,7 +103,7 @@ export interface Visit {
     visit_date: string;
     checked_in_at: string | null;
     completed_at: string | null;
-    status: 'queued' | 'examining' | 'pharmacy' | 'billing' | 'completed' | 'cancelled' | string;
+    status: 'queued' | 'examining' | 'pharmacy' | 'billing' | 'completed' | 'cancelled' | (string & {});
     notes: string | null;
     created_at: string;
     updated_at: string;
@@ -127,7 +127,7 @@ export interface MedicalRecordDiagnosis {
     medical_record_id: number;
     code: string | null;
     name: string;
-    type: 'primary' | 'differential' | string;
+    type: 'primary' | 'differential' | (string & {});
 }
 
 export interface MedicalRecordProcedure {
@@ -211,7 +211,7 @@ export interface MedicalRecord {
     procedure_notes: string | null;
     follow_up_advice: string | null;
     drug_allergies: string | null;
-    specialty_type: 'general' | 'obgyn' | 'pediatric' | 'dental' | string;
+    specialty_type: 'general' | 'obgyn' | 'pediatric' | 'dental' | (string & {});
     specialty_data: Record<string, unknown> | null;
     locked: boolean;
     created_at: string;
@@ -270,7 +270,7 @@ export interface Procedure {
 export interface InvoiceItem {
     id: number;
     invoice_id: number;
-    item_type: 'procedure' | 'medication' | string;
+    item_type: 'procedure' | 'medication' | (string & {});
     item_id: number | null;
     name: string;
     quantity: number;

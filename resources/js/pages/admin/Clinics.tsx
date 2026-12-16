@@ -7,22 +7,8 @@ import { PaginationBar } from '@/components/common/pagination-bar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetFooter,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { Clinic, Paginated } from '@/types';
@@ -105,19 +91,14 @@ export default function AdminClinics({ clinics, filters }: ClinicsIndexProps) {
                             <TableBody>
                                 {clinics.data.length === 0 ? (
                                     <TableRow>
-                                        <TableCell
-                                            colSpan={6}
-                                            className="py-8 text-center text-muted-foreground"
-                                        >
+                                        <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                                             Belum ada data klinik.
                                         </TableCell>
                                     </TableRow>
                                 ) : (
                                     clinics.data.map((clinic) => (
                                         <TableRow key={clinic.id}>
-                                            <TableCell className="font-mono text-xs">
-                                                {clinic.id}
-                                            </TableCell>
+                                            <TableCell className="font-mono text-xs">{clinic.id}</TableCell>
                                             <TableCell>
                                                 <p className="font-medium">{clinic.name}</p>
                                                 <p className="text-xs text-muted-foreground">
@@ -198,9 +179,7 @@ export default function AdminClinics({ clinics, filters }: ClinicsIndexProps) {
                     <SheetHeader>
                         <SheetTitle>{editing ? 'Ubah Klinik' : 'Klinik Baru'}</SheetTitle>
                         <SheetDescription>
-                            {editing
-                                ? 'Perbarui informasi klinik.'
-                                : 'Tambahkan data klinik baru ke platform.'}
+                            {editing ? 'Perbarui informasi klinik.' : 'Tambahkan data klinik baru ke platform.'}
                         </SheetDescription>
                     </SheetHeader>
                     <Form
@@ -231,11 +210,7 @@ export default function AdminClinics({ clinics, filters }: ClinicsIndexProps) {
                                     </FormField>
                                     <div className="grid gap-4 sm:grid-cols-2">
                                         <FormField label="Nomor Telepon" htmlFor="clinic_phone">
-                                            <Input
-                                                id="clinic_phone"
-                                                name="phone"
-                                                defaultValue={editing?.phone ?? ''}
-                                            />
+                                            <Input id="clinic_phone" name="phone" defaultValue={editing?.phone ?? ''} />
                                         </FormField>
                                         <FormField label="Kuota RM" htmlFor="clinic_max_rm">
                                             <Input
@@ -266,11 +241,7 @@ export default function AdminClinics({ clinics, filters }: ClinicsIndexProps) {
                                         Batal
                                     </Button>
                                     <Button type="submit" disabled={processing}>
-                                        {processing
-                                            ? 'Menyimpan...'
-                                            : editing
-                                              ? 'Simpan Perubahan'
-                                              : 'Simpan Klinik'}
+                                        {processing ? 'Menyimpan...' : editing ? 'Simpan Perubahan' : 'Simpan Klinik'}
                                     </Button>
                                 </SheetFooter>
                             </>
@@ -279,17 +250,12 @@ export default function AdminClinics({ clinics, filters }: ClinicsIndexProps) {
                 </SheetContent>
             </Sheet>
 
-            <Sheet
-                open={topupClinic !== null}
-                onOpenChange={(open) => !open && setTopupClinic(null)}
-            >
+            <Sheet open={topupClinic !== null} onOpenChange={(open) => !open && setTopupClinic(null)}>
                 <SheetContent side="right" className="flex flex-col sm:max-w-md">
                     <SheetHeader>
                         <SheetTitle>Tambah Credit RM</SheetTitle>
                         <SheetDescription>
-                            {topupClinic
-                                ? `${topupClinic.name} · Kuota saat ini: ${topupClinic.max_rm}`
-                                : ''}
+                            {topupClinic ? `${topupClinic.name} · Kuota saat ini: ${topupClinic.max_rm}` : ''}
                         </SheetDescription>
                     </SheetHeader>
                     {topupClinic && (
@@ -308,34 +274,14 @@ export default function AdminClinics({ clinics, filters }: ClinicsIndexProps) {
                                             htmlFor="topup_amount"
                                             error={errors.amount}
                                         >
-                                            <Input
-                                                id="topup_amount"
-                                                name="amount"
-                                                type="number"
-                                                min={1}
-                                                required
-                                            />
+                                            <Input id="topup_amount" name="amount" type="number" min={1} required />
                                         </FormField>
-                                        <FormField
-                                            label="Biaya (Rp)"
-                                            htmlFor="topup_cost"
-                                            error={errors.cost}
-                                        >
-                                            <Input
-                                                id="topup_cost"
-                                                name="cost"
-                                                type="number"
-                                                min={0}
-                                                defaultValue={0}
-                                            />
+                                        <FormField label="Biaya (Rp)" htmlFor="topup_cost" error={errors.cost}>
+                                            <Input id="topup_cost" name="cost" type="number" min={0} defaultValue={0} />
                                         </FormField>
                                     </div>
                                     <SheetFooter className="flex-row justify-end gap-2">
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            onClick={() => setTopupClinic(null)}
-                                        >
+                                        <Button type="button" variant="outline" onClick={() => setTopupClinic(null)}>
                                             Batal
                                         </Button>
                                         <Button type="submit" disabled={processing}>

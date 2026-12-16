@@ -1,12 +1,7 @@
 import 'react-image-crop/dist/ReactCrop.css';
 
 import * as React from 'react';
-import ReactCrop, {
-    centerCrop,
-    makeAspectCrop,
-    type Crop,
-    type PixelCrop,
-} from 'react-image-crop';
+import ReactCrop, { centerCrop, makeAspectCrop, type Crop, type PixelCrop } from 'react-image-crop';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -34,18 +29,10 @@ const TARGET_SIZE = 256;
 const JPEG_QUALITY = 0.75;
 
 function createCenteredSquareCrop(width: number, height: number): Crop {
-    return centerCrop(
-        makeAspectCrop({ unit: '%', width: 85 }, 1, width, height),
-        width,
-        height,
-    );
+    return centerCrop(makeAspectCrop({ unit: '%', width: 85 }, 1, width, height), width, height);
 }
 
-async function cropImageToFile(
-    image: HTMLImageElement,
-    crop: PixelCrop,
-    fileName: string,
-): Promise<File> {
+async function cropImageToFile(image: HTMLImageElement, crop: PixelCrop, fileName: string): Promise<File> {
     const scaleX = image.naturalWidth / image.width;
     const scaleY = image.naturalHeight / image.height;
 
@@ -160,11 +147,7 @@ export function ImageCropDialog({
                     >
                         Batal
                     </Button>
-                    <Button
-                        type="button"
-                        onClick={handleSave}
-                        disabled={!completedCrop || submitting || processing}
-                    >
+                    <Button type="button" onClick={handleSave} disabled={!completedCrop || submitting || processing}>
                         {submitting || processing ? 'Menyimpan...' : 'Simpan Gambar'}
                     </Button>
                 </DialogFooter>

@@ -10,10 +10,7 @@ export default function MedicalRecordMaxRm() {
     return (
         <AppLayout
             title="Rekam Medis Penuh"
-            breadcrumbs={[
-                { title: 'Rekam Medis', href: '/medical-records' },
-                { title: 'Rekam Medis Penuh' },
-            ]}
+            breadcrumbs={[{ title: 'Rekam Medis', href: '/medical-records' }, { title: 'Rekam Medis Penuh' }]}
         >
             <Card className="max-w-xl">
                 <CardContent className="space-y-4 pt-6">
@@ -21,19 +18,14 @@ export default function MedicalRecordMaxRm() {
                         <AlertTriangle className="size-4" />
                         <AlertTitle>Rekam Medis Penuh!</AlertTitle>
                         <AlertDescription>
-                            Kuota rekam medis klinik sudah habis. Hubungi Administrator untuk
-                            menambah kapasitas RM.
+                            Kuota rekam medis klinik sudah habis. Hubungi Administrator untuk menambah kapasitas RM.
                         </AlertDescription>
                     </Alert>
                     <div className="flex flex-wrap gap-2">
                         <Button nativeButton={false} render={<Link href="/dashboard" />}>
                             Kembali ke Beranda
                         </Button>
-                        <Button
-                            variant="outline"
-                            nativeButton={false}
-                            render={<Link href="/medical-records" />}
-                        >
+                        <Button variant="outline" nativeButton={false} render={<Link href="/medical-records" />}>
                             Daftar Rekam Medis
                         </Button>
                     </div>

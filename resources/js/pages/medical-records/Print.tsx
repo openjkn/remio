@@ -37,9 +37,7 @@ export default function MedicalRecordPrint({ record }: { record: MedicalRecord }
 
                 <div className="mx-auto max-w-3xl space-y-5 rounded-lg border bg-card p-8 text-sm print:border-0 print:p-0">
                     <div className="border-b pb-3 text-center">
-                        <h1 className="text-lg font-bold uppercase">
-                            {record.clinic?.name ?? 'Klinik REMIO'}
-                        </h1>
+                        <h1 className="text-lg font-bold uppercase">{record.clinic?.name ?? 'Klinik REMIO'}</h1>
                         <p className="text-xs text-muted-foreground">{record.clinic?.address ?? ''}</p>
                         <p className="mt-2 text-base font-semibold underline">REKAM MEDIS</p>
                     </div>
@@ -55,15 +53,9 @@ export default function MedicalRecordPrint({ record }: { record: MedicalRecord }
                                 ['Dokter', record.doctor?.name ?? '-'],
                                 ['TD', record.blood_pressure ?? '-'],
                                 ['Nadi', record.heart_rate ? `${record.heart_rate}/min` : '-'],
-                                [
-                                    'Respirasi Rate',
-                                    record.respiratory_rate ? `${record.respiratory_rate}/min` : '-',
-                                ],
+                                ['Respirasi Rate', record.respiratory_rate ? `${record.respiratory_rate}/min` : '-'],
                                 ['Suhu', record.temperature ? `${record.temperature} °C` : '-'],
-                                [
-                                    'Berat / Tinggi',
-                                    `${record.weight_kg ?? '-'} kg / ${record.height_cm ?? '-'} cm`,
-                                ],
+                                ['Berat / Tinggi', `${record.weight_kg ?? '-'} kg / ${record.height_cm ?? '-'} cm`],
                                 ['BMI', record.bmi ?? '-'],
                             ].map(([label, value]) => (
                                 <tr key={String(label)} className="border">
@@ -88,30 +80,20 @@ export default function MedicalRecordPrint({ record }: { record: MedicalRecord }
                                 ['(P) Plan', record.plan],
                             ].map(([label, value]) => (
                                 <tr key={String(label)} className="border">
-                                    <th className="w-1/4 border px-2 py-2 text-left align-top">
-                                        {label}
-                                    </th>
-                                    <td className="whitespace-pre-wrap border px-2 py-2">
-                                        {value || '-'}
-                                    </td>
+                                    <th className="w-1/4 border px-2 py-2 text-left align-top">{label}</th>
+                                    <td className="whitespace-pre-wrap border px-2 py-2">{value || '-'}</td>
                                 </tr>
                             ))}
                             <tr className="border">
-                                <th className="border px-2 py-2 text-left align-top">
-                                    Diagnosis 1 (ICD-10)
-                                </th>
+                                <th className="border px-2 py-2 text-left align-top">Diagnosis 1 (ICD-10)</th>
                                 <td className="border px-2 py-2">
                                     {primary.length === 0
                                         ? '-'
-                                        : primary
-                                              .map((d) => `${d.code ? `${d.code} - ` : ''}${d.name}`)
-                                              .join('; ')}
+                                        : primary.map((d) => `${d.code ? `${d.code} - ` : ''}${d.name}`).join('; ')}
                                 </td>
                             </tr>
                             <tr className="border">
-                                <th className="border px-2 py-2 text-left align-top">
-                                    Diagnosis 2 (ICD-10)
-                                </th>
+                                <th className="border px-2 py-2 text-left align-top">Diagnosis 2 (ICD-10)</th>
                                 <td className="border px-2 py-2">
                                     {differential.length === 0
                                         ? '-'
@@ -177,9 +159,7 @@ export default function MedicalRecordPrint({ record }: { record: MedicalRecord }
                                 <tbody>
                                     {(compound.items ?? []).map((it) => (
                                         <tr key={it.id} className="border">
-                                            <td className="border px-2 py-1">
-                                                {it.medication?.brand_name ?? it.name}
-                                            </td>
+                                            <td className="border px-2 py-1">{it.medication?.brand_name ?? it.name}</td>
                                             <td className="w-24 border px-2 py-1">{it.quantity}</td>
                                         </tr>
                                     ))}
@@ -209,9 +189,7 @@ export default function MedicalRecordPrint({ record }: { record: MedicalRecord }
                                 <tbody>
                                     {(record.child_medications ?? []).map((c) => (
                                         <tr key={c.id} className="border">
-                                            <td className="border px-2 py-1">
-                                                {c.medication?.brand_name ?? c.name}
-                                            </td>
+                                            <td className="border px-2 py-1">{c.medication?.brand_name ?? c.name}</td>
                                             <td className="border px-2 py-1">{c.dosage}</td>
                                             <td className="border px-2 py-1">{c.packaging}</td>
                                             <td className="border px-2 py-1">{c.quantity}</td>
@@ -225,9 +203,7 @@ export default function MedicalRecordPrint({ record }: { record: MedicalRecord }
                     <div className="flex justify-end pt-8">
                         <div className="text-center">
                             <p>{formatDate(record.created_at)}</p>
-                            <p className="mt-14 font-semibold underline">
-                                {record.doctor?.name ?? 'Dokter Pemeriksa'}
-                            </p>
+                            <p className="mt-14 font-semibold underline">{record.doctor?.name ?? 'Dokter Pemeriksa'}</p>
                         </div>
                     </div>
                 </div>

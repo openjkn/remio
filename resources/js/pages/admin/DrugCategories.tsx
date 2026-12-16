@@ -7,22 +7,8 @@ import { PaginationBar } from '@/components/common/pagination-bar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetFooter,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { DrugCategory, Paginated } from '@/types';
 
@@ -38,11 +24,7 @@ export default function AdminDrugCategories({ categories, filters }: DrugCategor
 
     function handleSearch(e: React.FormEvent) {
         e.preventDefault();
-        router.get(
-            '/admin/drug-categories',
-            q ? { q } : {},
-            { preserveState: true, replace: true },
-        );
+        router.get('/admin/drug-categories', q ? { q } : {}, { preserveState: true, replace: true });
     }
 
     function openCreate() {
@@ -61,10 +43,7 @@ export default function AdminDrugCategories({ categories, filters }: DrugCategor
     }
 
     return (
-        <AppLayout
-            title="Golongan Obat"
-            breadcrumbs={[{ title: 'Admin' }, { title: 'Golongan Obat' }]}
-        >
+        <AppLayout title="Golongan Obat" breadcrumbs={[{ title: 'Admin' }, { title: 'Golongan Obat' }]}>
             <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
@@ -106,10 +85,7 @@ export default function AdminDrugCategories({ categories, filters }: DrugCategor
                             <TableBody>
                                 {categories.data.length === 0 ? (
                                     <TableRow>
-                                        <TableCell
-                                            colSpan={2}
-                                            className="py-8 text-center text-muted-foreground"
-                                        >
+                                        <TableCell colSpan={2} className="py-8 text-center text-muted-foreground">
                                             Belum ada golongan obat.
                                         </TableCell>
                                     </TableRow>
@@ -160,16 +136,12 @@ export default function AdminDrugCategories({ categories, filters }: DrugCategor
                     <SheetHeader>
                         <SheetTitle>{editing ? 'Ubah Golongan Obat' : 'Tambah Golongan Obat'}</SheetTitle>
                         <SheetDescription>
-                            {editing
-                                ? 'Perbarui nama golongan obat.'
-                                : 'Tambahkan master golongan obat baru.'}
+                            {editing ? 'Perbarui nama golongan obat.' : 'Tambahkan master golongan obat baru.'}
                         </SheetDescription>
                     </SheetHeader>
                     <Form
                         key={editing ? `edit-${editing.id}` : 'create'}
-                        action={
-                            editing ? `/admin/drug-categories/${editing.id}` : '/admin/drug-categories'
-                        }
+                        action={editing ? `/admin/drug-categories/${editing.id}` : '/admin/drug-categories'}
                         method={editing ? 'patch' : 'post'}
                         resetOnSuccess={!editing}
                         onSuccess={() => setSheetOpen(false)}
@@ -178,11 +150,7 @@ export default function AdminDrugCategories({ categories, filters }: DrugCategor
                         {({ errors, processing }) => (
                             <>
                                 <div className="flex-1 space-y-4 overflow-y-auto px-4 pb-4">
-                                    <FormField
-                                        label="Nama Golongan Obat"
-                                        htmlFor="category_name"
-                                        error={errors.name}
-                                    >
+                                    <FormField label="Nama Golongan Obat" htmlFor="category_name" error={errors.name}>
                                         <Input
                                             id="category_name"
                                             name="name"
@@ -202,11 +170,7 @@ export default function AdminDrugCategories({ categories, filters }: DrugCategor
                                         Batal
                                     </Button>
                                     <Button type="submit" disabled={processing}>
-                                        {processing
-                                            ? 'Menyimpan...'
-                                            : editing
-                                              ? 'Simpan Perubahan'
-                                              : 'Simpan'}
+                                        {processing ? 'Menyimpan...' : editing ? 'Simpan Perubahan' : 'Simpan'}
                                     </Button>
                                 </SheetFooter>
                             </>

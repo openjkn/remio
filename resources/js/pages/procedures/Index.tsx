@@ -9,22 +9,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetFooter,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { Paginated, Procedure } from '@/types';
 
@@ -64,10 +50,7 @@ export default function ProceduresIndex({ procedures, filters }: ProceduresIndex
     }
 
     return (
-        <AppLayout
-            title="Tindakan"
-            breadcrumbs={[{ title: 'Tindakan' }]}
-        >
+        <AppLayout title="Tindakan" breadcrumbs={[{ title: 'Tindakan' }]}>
             <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
@@ -112,10 +95,7 @@ export default function ProceduresIndex({ procedures, filters }: ProceduresIndex
                             <TableBody>
                                 {procedures.data.length === 0 ? (
                                     <TableRow>
-                                        <TableCell
-                                            colSpan={5}
-                                            className="py-8 text-center text-muted-foreground"
-                                        >
+                                        <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
                                             Belum ada data tindakan.
                                         </TableCell>
                                     </TableRow>
@@ -125,9 +105,7 @@ export default function ProceduresIndex({ procedures, filters }: ProceduresIndex
                                             <TableCell className="text-xs text-muted-foreground">
                                                 {(procedures.from ?? 1) + index}
                                             </TableCell>
-                                            <TableCell className="font-medium">
-                                                {proc.name}
-                                            </TableCell>
+                                            <TableCell className="font-medium">{proc.name}</TableCell>
                                             <TableCell className="text-right">
                                                 Rp {proc.doctor_fee.toLocaleString('id-ID')}
                                             </TableCell>
@@ -181,9 +159,7 @@ export default function ProceduresIndex({ procedures, filters }: ProceduresIndex
                     <SheetHeader>
                         <SheetTitle>{active ? 'Ubah Tindakan' : 'Tindakan Baru'}</SheetTitle>
                         <SheetDescription>
-                            {active
-                                ? 'Perbarui nama dan tarif tindakan.'
-                                : 'Tambahkan layanan tindakan baru.'}
+                            {active ? 'Perbarui nama dan tarif tindakan.' : 'Tambahkan layanan tindakan baru.'}
                         </SheetDescription>
                     </SheetHeader>
                     <Form
@@ -196,11 +172,7 @@ export default function ProceduresIndex({ procedures, filters }: ProceduresIndex
                     >
                         {({ errors, processing }) => (
                             <>
-                                <input
-                                    type="hidden"
-                                    name="is_mandatory"
-                                    value={isMandatory ? 'true' : 'false'}
-                                />
+                                <input type="hidden" name="is_mandatory" value={isMandatory ? 'true' : 'false'} />
                                 <div className="flex-1 space-y-4 overflow-y-auto px-4 pb-4">
                                     <FormField label="Nama Tindakan" htmlFor="name" error={errors.name}>
                                         <Input
@@ -220,10 +192,7 @@ export default function ProceduresIndex({ procedures, filters }: ProceduresIndex
                                             defaultValue={active?.doctor_fee ?? 0}
                                         />
                                     </FormField>
-                                    <FormField
-                                        label="Tarif Asisten (Rp)"
-                                        htmlFor="assistant_fee"
-                                    >
+                                    <FormField label="Tarif Asisten (Rp)" htmlFor="assistant_fee">
                                         <Input
                                             id="assistant_fee"
                                             name="assistant_fee"
@@ -236,9 +205,7 @@ export default function ProceduresIndex({ procedures, filters }: ProceduresIndex
                                         <Checkbox
                                             id="is_mandatory"
                                             checked={isMandatory}
-                                            onCheckedChange={(checked) =>
-                                                setIsMandatory(checked === true)
-                                            }
+                                            onCheckedChange={(checked) => setIsMandatory(checked === true)}
                                         />
                                         <Label htmlFor="is_mandatory" className="font-normal">
                                             Tindakan wajib (tidak dapat dihapus)
@@ -255,11 +222,7 @@ export default function ProceduresIndex({ procedures, filters }: ProceduresIndex
                                         Batal
                                     </Button>
                                     <Button type="submit" disabled={processing}>
-                                        {processing
-                                            ? 'Menyimpan...'
-                                            : active
-                                              ? 'Simpan Perubahan'
-                                              : 'Simpan Tindakan'}
+                                        {processing ? 'Menyimpan...' : active ? 'Simpan Perubahan' : 'Simpan Tindakan'}
                                     </Button>
                                 </SheetFooter>
                             </>

@@ -1,14 +1,5 @@
 import { Link } from '@inertiajs/react';
-import {
-    BookOpen,
-    ClipboardList,
-    FileText,
-    Headphones,
-    Pill,
-    Receipt,
-    ShieldCheck,
-    Users,
-} from 'lucide-react';
+import { BookOpen, ClipboardList, FileText, Headphones, Pill, Receipt, ShieldCheck, Users } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,26 +9,22 @@ const workflow = [
     {
         icon: ClipboardList,
         title: 'Pendaftaran',
-        description:
-            'Daftarkan pasien baru atau pilih pasien lama, lalu masukkan ke antrian kunjungan.',
+        description: 'Daftarkan pasien baru atau pilih pasien lama, lalu masukkan ke antrian kunjungan.',
     },
     {
         icon: FileText,
         title: 'Pemeriksaan',
-        description:
-            'Dokter mengisi tanda vital, SOAP, diagnosis ICD-10, tindakan, serta resep obat dan racik.',
+        description: 'Dokter mengisi tanda vital, SOAP, diagnosis ICD-10, tindakan, serta resep obat dan racik.',
     },
     {
         icon: Pill,
         title: 'Farmasi',
-        description:
-            'Petugas farmasi menyiapkan obat sesuai resep, lalu meneruskan kunjungan ke kasir.',
+        description: 'Petugas farmasi menyiapkan obat sesuai resep, lalu meneruskan kunjungan ke kasir.',
     },
     {
         icon: Receipt,
         title: 'Kasir',
-        description:
-            'Proses pembayaran tindakan dan obat, cetak invoice, dan selesaikan kunjungan pasien.',
+        description: 'Proses pembayaran tindakan dan obat, cetak invoice, dan selesaikan kunjungan pasien.',
     },
 ];
 
@@ -73,11 +60,7 @@ export default function HelpIndex() {
                             Panduan singkat penggunaan REMIO untuk alur pelayanan klinik.
                         </p>
                     </div>
-                    <Button
-                        variant="outline"
-                        nativeButton={false}
-                        render={<Link href="/feedbacks" />}
-                    >
+                    <Button variant="outline" nativeButton={false} render={<Link href="/feedbacks" />}>
                         <Headphones />
                         Kirim Masukan
                     </Button>
@@ -154,11 +137,7 @@ export default function HelpIndex() {
                             </a>{' '}
                             atau kirim laporan melalui menu Feedback.
                         </p>
-                        <Button
-                            size="sm"
-                            nativeButton={false}
-                            render={<Link href="/feedbacks" />}
-                        >
+                        <Button size="sm" nativeButton={false} render={<Link href="/feedbacks" />}>
                             Buka Feedback
                         </Button>
                     </CardContent>

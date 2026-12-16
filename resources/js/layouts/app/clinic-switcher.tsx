@@ -67,9 +67,7 @@ export function ClinicSwitcher() {
                                 </AvatarFallback>
                             </Avatar>
                             <div className="grid flex-1 text-left text-sm leading-tight">
-                                <span className="truncate font-semibold">
-                                    {currentClinic?.name ?? 'Pilih Klinik'}
-                                </span>
+                                <span className="truncate font-semibold">{currentClinic?.name ?? 'Pilih Klinik'}</span>
                                 <span className="truncate text-xs text-muted-foreground">
                                     {currentClinic ? `Kuota RM: ${currentClinic.max_rm}` : 'Belum ada klinik'}
                                 </span>
@@ -129,16 +127,11 @@ export function ClinicSwitcher() {
                                 })}
                             </DropdownMenuGroup>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                                onClick={() => setCreateOpen(true)}
-                                className="gap-2 p-2"
-                            >
+                            <DropdownMenuItem onClick={() => setCreateOpen(true)} className="gap-2 p-2">
                                 <div className="flex size-6 items-center justify-center rounded-md border bg-background">
                                     <Plus className="size-3.5" />
                                 </div>
-                                <span className="font-medium text-muted-foreground">
-                                    Tambah klinik baru
-                                </span>
+                                <span className="font-medium text-muted-foreground">Tambah klinik baru</span>
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
@@ -149,9 +142,7 @@ export function ClinicSwitcher() {
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle>Tambah Klinik Baru</DialogTitle>
-                        <DialogDescription>
-                            Pisahkan data pasien, antrian, dan staf per klinik.
-                        </DialogDescription>
+                        <DialogDescription>Pisahkan data pasien, antrian, dan staf per klinik.</DialogDescription>
                     </DialogHeader>
                     <Form
                         action="/settings/clinics"

@@ -34,9 +34,7 @@ export default function PrescriptionPrint({ record }: { record: MedicalRecord })
 
                 <div className="mx-auto max-w-2xl space-y-5 rounded-lg border bg-card p-8 text-sm print:border-0 print:p-0">
                     <div className="border-b pb-3 text-center">
-                        <h1 className="text-lg font-bold uppercase">
-                            {record.clinic?.name ?? 'Klinik REMIO'}
-                        </h1>
+                        <h1 className="text-lg font-bold uppercase">{record.clinic?.name ?? 'Klinik REMIO'}</h1>
                         <p className="text-xs text-muted-foreground">{record.clinic?.address ?? ''}</p>
                     </div>
 
@@ -100,9 +98,7 @@ export default function PrescriptionPrint({ record }: { record: MedicalRecord })
 
                     {(record.compounds ?? []).map((compound, index) => (
                         <div key={compound.id}>
-                            <h2 className="mb-2 text-base font-semibold">
-                                Obat Racik #{index + 1}
-                            </h2>
+                            <h2 className="mb-2 text-base font-semibold">Obat Racik #{index + 1}</h2>
                             <table className="w-full text-sm">
                                 <tbody>
                                     {(compound.items ?? []).map((it) => (
@@ -132,9 +128,7 @@ export default function PrescriptionPrint({ record }: { record: MedicalRecord })
                     <div className="flex justify-end pt-8">
                         <div className="text-center">
                             <p>Dokter Pemeriksa</p>
-                            <p className="mt-14 font-semibold underline">
-                                {record.doctor?.name ?? 'Dokter'}
-                            </p>
+                            <p className="mt-14 font-semibold underline">{record.doctor?.name ?? 'Dokter'}</p>
                         </div>
                     </div>
                 </div>

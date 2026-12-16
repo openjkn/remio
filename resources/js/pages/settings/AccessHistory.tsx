@@ -6,14 +6,7 @@ import { PaginationBar } from '@/components/common/pagination-bar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { AccessHistory, Paginated } from '@/types';
 
@@ -42,18 +35,11 @@ export default function AccessHistoryIndex({ histories, filters }: AccessHistory
 
     function handleSearch(e: React.FormEvent) {
         e.preventDefault();
-        router.get(
-            '/settings/access-history',
-            q ? { q } : {},
-            { preserveState: true, replace: true },
-        );
+        router.get('/settings/access-history', q ? { q } : {}, { preserveState: true, replace: true });
     }
 
     return (
-        <AppLayout
-            title="Histori Akses"
-            breadcrumbs={[{ title: 'Histori Akses' }]}
-        >
+        <AppLayout title="Histori Akses" breadcrumbs={[{ title: 'Histori Akses' }]}>
             <div className="space-y-6">
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">Histori Akses</h1>
@@ -92,10 +78,7 @@ export default function AccessHistoryIndex({ histories, filters }: AccessHistory
                             <TableBody>
                                 {histories.data.length === 0 ? (
                                     <TableRow>
-                                        <TableCell
-                                            colSpan={5}
-                                            className="py-8 text-center text-muted-foreground"
-                                        >
+                                        <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
                                             Belum ada catatan akses.
                                         </TableCell>
                                     </TableRow>
@@ -105,16 +88,10 @@ export default function AccessHistoryIndex({ histories, filters }: AccessHistory
                                             <TableCell className="whitespace-nowrap text-xs">
                                                 {formatTime(item.time_akses)}
                                             </TableCell>
-                                            <TableCell className="text-xs font-medium">
-                                                {item.user || '-'}
-                                            </TableCell>
+                                            <TableCell className="text-xs font-medium">{item.user || '-'}</TableCell>
                                             <TableCell className="text-xs">
                                                 <p>{item.ip_address || '-'}</p>
-                                                {item.host && (
-                                                    <p className="text-muted-foreground">
-                                                        {item.host}
-                                                    </p>
-                                                )}
+                                                {item.host && <p className="text-muted-foreground">{item.host}</p>}
                                             </TableCell>
                                             <TableCell className="max-w-xs">
                                                 <p className="truncate text-xs" title={item.url ?? ''}>

@@ -93,11 +93,7 @@ export default function Register() {
 
                             <div className="space-y-1.5">
                                 <div className="flex items-start gap-2">
-                                    <input
-                                        type="hidden"
-                                        name="terms"
-                                        value={terms ? 'true' : 'false'}
-                                    />
+                                    <input type="hidden" name="terms" value={terms ? 'true' : 'false'} />
                                     <Checkbox
                                         id="terms"
                                         checked={terms}

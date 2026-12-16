@@ -4,21 +4,8 @@ import * as React from 'react';
 import { FormField } from '@/components/common/form-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectGroup,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import {
-    Sheet,
-    SheetContent,
-    SheetFooter,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import type { ClinicMember, SharedProps } from '@/types';
 
@@ -41,11 +28,7 @@ function todayYMD(): string {
     return `${y}-${m}-${d}`;
 }
 
-export function RegisterNewPatientSheet({
-    open,
-    onOpenChange,
-    doctors,
-}: RegisterNewPatientSheetProps) {
+export function RegisterNewPatientSheet({ open, onOpenChange, doctors }: RegisterNewPatientSheetProps) {
     const { props } = usePage<SharedProps>();
     const currentUser = props.auth?.user;
 
@@ -283,12 +266,7 @@ export function RegisterNewPatientSheet({
                             Batal
                         </Button>
                         <div className="flex flex-wrap gap-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                disabled={processing}
-                                onClick={() => submit(false)}
-                            >
+                            <Button type="button" variant="outline" disabled={processing} onClick={() => submit(false)}>
                                 {processing ? 'Menyimpan...' : 'Simpan'}
                             </Button>
                             <Button type="submit" disabled={processing}>

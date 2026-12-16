@@ -52,12 +52,8 @@ export default function PatientResume({ patient, clinic, records, nextSchedule }
                 <div className="mx-auto max-w-3xl space-y-5 rounded-lg border bg-card p-8 text-sm print:border-0 print:p-0">
                     <div className="border-b pb-3 text-center">
                         <h1 className="text-lg font-bold uppercase">{clinic.name}</h1>
-                        {clinic.address && (
-                            <p className="text-xs text-muted-foreground">{clinic.address}</p>
-                        )}
-                        <h2 className="mt-2 font-semibold underline">
-                            RESUME MEDIS {patient.mr}
-                        </h2>
+                        {clinic.address && <p className="text-xs text-muted-foreground">{clinic.address}</p>}
+                        <h2 className="mt-2 font-semibold underline">RESUME MEDIS {patient.mr}</h2>
                     </div>
 
                     <table className="w-full border-collapse text-sm">
@@ -75,9 +71,7 @@ export default function PatientResume({ patient, clinic, records, nextSchedule }
                             ))}
                             {nextSchedule && (
                                 <tr className="border">
-                                    <th className="border px-2 py-1 text-left">
-                                        Kunjungan Selanjutnya
-                                    </th>
+                                    <th className="border px-2 py-1 text-left">Kunjungan Selanjutnya</th>
                                     <td className="border px-2 py-1">
                                         {formatDate(nextSchedule.next_visit)} ({nextSchedule.agenda})
                                     </td>
@@ -90,9 +84,7 @@ export default function PatientResume({ patient, clinic, records, nextSchedule }
                         <tbody>
                             {records.length === 0 ? (
                                 <tr className="border">
-                                    <td className="border px-2 py-2 text-muted-foreground">
-                                        Belum ada rekam medis.
-                                    </td>
+                                    <td className="border px-2 py-2 text-muted-foreground">Belum ada rekam medis.</td>
                                 </tr>
                             ) : (
                                 records.map((record) => (
@@ -114,17 +106,18 @@ export default function PatientResume({ patient, clinic, records, nextSchedule }
                                             </p>
                                             <p>
                                                 <span className="font-medium">Riwayat: </span>
-                                                {[record.anamnesis, record.physical_exam]
-                                                    .filter(Boolean)
-                                                    .join(' ') || '-'}
+                                                {[record.anamnesis, record.physical_exam].filter(Boolean).join(' ') ||
+                                                    '-'}
                                             </p>
                                             {record.specialty_type === 'obgyn' &&
-                                                Boolean(record.specialty_data?.hpth) && (
+                                                typeof record.specialty_data?.hpth === 'string' &&
+                                                record.specialty_data.hpth !== '' && (
                                                     <p>
                                                         <span className="font-medium">HPHT: </span>
-                                                        {String(record.specialty_data?.hpth ?? '')}
-                                                        {record.specialty_data?.hpl
-                                                            ? ` · HPL: ${String(record.specialty_data?.hpl)}`
+                                                        {record.specialty_data.hpth}
+                                                        {typeof record.specialty_data?.hpl === 'string' &&
+                                                        record.specialty_data.hpl !== ''
+                                                            ? ` · HPL: ${record.specialty_data.hpl}`
                                                             : ''}
                                                     </p>
                                                 )}
@@ -138,9 +131,7 @@ export default function PatientResume({ patient, clinic, records, nextSchedule }
                     <div className="flex justify-end pt-10">
                         <div className="text-center">
                             <p>Dokter Pemeriksa</p>
-                            <p className="mt-14 font-semibold underline">
-                                {lastDoctor ?? 'Dokter'}
-                            </p>
+                            <p className="mt-14 font-semibold underline">{lastDoctor ?? 'Dokter'}</p>
                         </div>
                     </div>
                 </div>

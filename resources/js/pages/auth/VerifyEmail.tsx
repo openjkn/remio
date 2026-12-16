@@ -23,12 +23,7 @@ export default function VerifyEmail({ email }: VerifyEmailProps) {
                     )}
                 </Form>
 
-                <Button
-                    type="button"
-                    variant="ghost"
-                    className="w-full"
-                    onClick={() => router.post('/logout')}
-                >
+                <Button type="button" variant="ghost" className="w-full" onClick={() => router.post('/logout')}>
                     Keluar
                 </Button>
             </div>

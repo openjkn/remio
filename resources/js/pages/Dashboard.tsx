@@ -15,16 +15,7 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
-import {
-    Bar,
-    BarChart,
-    CartesianGrid,
-    Cell,
-    Pie,
-    PieChart,
-    XAxis,
-    YAxis,
-} from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from 'recharts';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -38,14 +29,7 @@ import {
     ChartTooltipContent,
     type ChartConfig,
 } from '@/components/ui/chart';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { RegisterNewPatientSheet } from '@/components/visits/register-new-patient-sheet';
 import { RegisterVisitSheet } from '@/components/visits/register-visit-sheet';
 import { AppLayout } from '@/layouts/app/app-layout';
@@ -158,10 +142,7 @@ function KpiCard({
     hint: string;
 }) {
     return (
-        <Card
-            size="sm"
-            className="flex-row items-center gap-2.5 px-2.5 py-2 [--card-spacing:0px]"
-        >
+        <Card size="sm" className="flex-row items-center gap-2.5 px-2.5 py-2 [--card-spacing:0px]">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <Icon className="size-6" />
             </div>
@@ -240,8 +221,8 @@ export default function Dashboard({
                         <AlertDescription>
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <span>
-                                    Harap lengkapi profil dokter Anda (nomor telepon, jenis kelamin, tanggal
-                                    lahir, dan alamat).
+                                    Harap lengkapi profil dokter Anda (nomor telepon, jenis kelamin, tanggal lahir, dan
+                                    alamat).
                                 </span>
                                 <Button
                                     type="button"
@@ -263,9 +244,7 @@ export default function Dashboard({
                         </h1>
                         <p
                             className={`text-sm ${
-                                remainingRM <= 10
-                                    ? 'font-semibold text-destructive'
-                                    : 'text-muted-foreground'
+                                remainingRM <= 10 ? 'font-semibold text-destructive' : 'text-muted-foreground'
                             }`}
                         >
                             Sisa Deposit RM Anda: {remainingRM}
@@ -273,21 +252,11 @@ export default function Dashboard({
                         </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                            size="sm"
-                            variant="outline"
-                            nativeButton={false}
-                            render={<Link href="/schedules" />}
-                        >
+                        <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/schedules" />}>
                             <Plus className="mr-1 size-4" />
                             Janjian
                         </Button>
-                        <Button
-                            size="sm"
-                            type="button"
-                            variant="outline"
-                            onClick={() => setRegisterSheetOpen(true)}
-                        >
+                        <Button size="sm" type="button" variant="outline" onClick={() => setRegisterSheetOpen(true)}>
                             <Plus className="mr-1 size-4" />
                             Pasien Lama
                         </Button>
@@ -489,11 +458,7 @@ export default function Dashboard({
                                                         size="xs"
                                                         variant="outline"
                                                         nativeButton={false}
-                                                        render={
-                                                            <Link
-                                                                href={`/visits/${row.visit_id}/prescription`}
-                                                            />
-                                                        }
+                                                        render={<Link href={`/visits/${row.visit_id}/prescription`} />}
                                                     >
                                                         Resep
                                                     </Button>
@@ -548,9 +513,7 @@ export default function Dashboard({
                                                         variant="outline"
                                                         nativeButton={false}
                                                         render={
-                                                            <Link
-                                                                href={`/invoices/create?visit_id=${row.visit_id}`}
-                                                            />
+                                                            <Link href={`/invoices/create?visit_id=${row.visit_id}`} />
                                                         }
                                                     >
                                                         Bayar
@@ -607,9 +570,7 @@ export default function Dashboard({
                                                                 size="xs"
                                                                 variant="outline"
                                                                 nativeButton={false}
-                                                                render={
-                                                                    <Link href={`/invoices/${row.invoice_id}`} />
-                                                                }
+                                                                render={<Link href={`/invoices/${row.invoice_id}`} />}
                                                             >
                                                                 Invoice
                                                             </Button>
@@ -738,12 +699,7 @@ export default function Dashboard({
                             </CardTitle>
                             <CardDescription>Daftar obat dengan stok menipis (mis. &lt; 30 tablet).</CardDescription>
                         </div>
-                        <Button
-                            size="xs"
-                            variant="outline"
-                            nativeButton={false}
-                            render={<Link href="/medications" />}
-                        >
+                        <Button size="xs" variant="outline" nativeButton={false} render={<Link href="/medications" />}>
                             Kelola Obat
                         </Button>
                     </CardHeader>
@@ -825,11 +781,7 @@ export default function Dashboard({
                                                         size="xs"
                                                         variant="ghost"
                                                         onClick={() => {
-                                                            if (
-                                                                window.confirm(
-                                                                    'Batalkan jadwal kontrol ini?',
-                                                                )
-                                                            ) {
+                                                            if (window.confirm('Batalkan jadwal kontrol ini?')) {
                                                                 router.patch(
                                                                     `/schedules/${sch.id}`,
                                                                     { status: 'cancelled' },

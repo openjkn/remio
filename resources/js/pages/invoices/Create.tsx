@@ -7,22 +7,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectGroup,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { MedicalRecord, Medication, Patient, Procedure, Visit } from '@/types';
 
@@ -53,12 +39,7 @@ interface CreateInvoiceProps {
     bill?: VisitBill | null;
 }
 
-export default function InvoicesCreate({
-    procedures,
-    visits,
-    selectedVisit = null,
-    bill = null,
-}: CreateInvoiceProps) {
+export default function InvoicesCreate({ procedures, visits, selectedVisit = null, bill = null }: CreateInvoiceProps) {
     const { data, setData, post, processing, errors, transform } = useForm({
         visit_id: selectedVisit?.id ?? null,
         patient_id: selectedVisit?.patient_id ?? 0,
@@ -128,10 +109,7 @@ export default function InvoicesCreate({
     return (
         <AppLayout
             title="Buat Pembayaran"
-            breadcrumbs={[
-                { title: 'Invoice', href: '/invoices' },
-                { title: 'Buat Pembayaran' },
-            ]}
+            breadcrumbs={[{ title: 'Invoice', href: '/invoices' }, { title: 'Buat Pembayaran' }]}
         >
             <form onSubmit={handleSubmit} className="max-w-4xl space-y-6">
                 <Card>
@@ -219,12 +197,8 @@ export default function InvoicesCreate({
                                     <TableBody>
                                         {bill.lines.length === 0 ? (
                                             <TableRow>
-                                                <TableCell
-                                                    colSpan={5}
-                                                    className="text-center text-muted-foreground"
-                                                >
-                                                    Tidak ada tindakan/obat pada rekam medis kunjungan
-                                                    ini.
+                                                <TableCell colSpan={5} className="text-center text-muted-foreground">
+                                                    Tidak ada tindakan/obat pada rekam medis kunjungan ini.
                                                 </TableCell>
                                             </TableRow>
                                         ) : (
@@ -245,9 +219,7 @@ export default function InvoicesCreate({
                                                             </Badge>
                                                         )}
                                                     </TableCell>
-                                                    <TableCell className="text-right">
-                                                        {line.quantity}
-                                                    </TableCell>
+                                                    <TableCell className="text-right">{line.quantity}</TableCell>
                                                     <TableCell className="text-right">
                                                         Rp {line.unit_price.toLocaleString('id-ID')}
                                                     </TableCell>
@@ -306,9 +278,9 @@ export default function InvoicesCreate({
                                                     <span className="flex items-center gap-3">
                                                         <span>
                                                             Rp{' '}
-                                                            {(
-                                                                proc.doctor_fee + proc.assistant_fee
-                                                            ).toLocaleString('id-ID')}
+                                                            {(proc.doctor_fee + proc.assistant_fee).toLocaleString(
+                                                                'id-ID',
+                                                            )}
                                                         </span>
                                                         <Button
                                                             type="button"
@@ -371,18 +343,12 @@ export default function InvoicesCreate({
 
                                 <div className="flex justify-between text-sm">
                                     <span>Kembali</span>
-                                    <span
-                                        className={
-                                            change < 0 ? 'font-medium text-destructive' : 'font-medium'
-                                        }
-                                    >
+                                    <span className={change < 0 ? 'font-medium text-destructive' : 'font-medium'}>
                                         Rp {change.toLocaleString('id-ID')}
                                     </span>
                                 </div>
 
-                                {errors.visit_id && (
-                                    <p className="text-sm text-destructive">{errors.visit_id}</p>
-                                )}
+                                {errors.visit_id && <p className="text-sm text-destructive">{errors.visit_id}</p>}
 
                                 <div className="flex gap-2">
                                     <Button type="submit" disabled={processing || data.paid_amount === ''}>

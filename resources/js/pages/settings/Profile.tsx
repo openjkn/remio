@@ -19,14 +19,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectGroup,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { SettingsLayout } from '@/layouts/settings/settings-layout';
 import type { DoctorProfile, SharedProps, Specialist } from '@/types';
@@ -94,20 +87,12 @@ export default function Profile({ doctorProfile, specialists }: ProfileProps) {
             <Card>
                 <CardHeader>
                     <CardTitle>Profil Dokter</CardTitle>
-                    <CardDescription>
-                        Mengubah alamat email akan meminta verifikasi ulang.
-                    </CardDescription>
+                    <CardDescription>Mengubah alamat email akan meminta verifikasi ulang.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                         <Avatar className="size-24 shrink-0 border">
-                            {user?.avatar && (
-                                <AvatarImage
-                                    src={user.avatar}
-                                    alt={user.name}
-                                    className="object-cover"
-                                />
-                            )}
+                            {user?.avatar && <AvatarImage src={user.avatar} alt={user.name} className="object-cover" />}
                             <AvatarFallback className="text-xl font-semibold">
                                 {(user?.name ?? 'DR').slice(0, 2).toUpperCase()}
                             </AvatarFallback>
@@ -115,9 +100,7 @@ export default function Profile({ doctorProfile, specialists }: ProfileProps) {
                         <div className="space-y-2">
                             <div>
                                 <p className="text-sm font-medium">{user?.name}</p>
-                                <p className="text-xs text-muted-foreground">
-                                    Foto profil dokter (256x256 px, JPG).
-                                </p>
+                                <p className="text-xs text-muted-foreground">Foto profil dokter (256x256 px, JPG).</p>
                             </div>
                             <input
                                 ref={fileInputRef}
@@ -143,12 +126,7 @@ export default function Profile({ doctorProfile, specialists }: ProfileProps) {
                             <>
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <FormField label="Nama Lengkap" htmlFor="name" error={errors.name}>
-                                        <Input
-                                            id="name"
-                                            name="name"
-                                            defaultValue={user?.name ?? ''}
-                                            required
-                                        />
+                                        <Input id="name" name="name" defaultValue={user?.name ?? ''} required />
                                     </FormField>
 
                                     <FormField label="Email" htmlFor="email" error={errors.email}>
@@ -161,11 +139,7 @@ export default function Profile({ doctorProfile, specialists }: ProfileProps) {
                                         />
                                     </FormField>
 
-                                    <FormField
-                                        label="Jenis Kelamin"
-                                        htmlFor="gender"
-                                        error={errors.gender}
-                                    >
+                                    <FormField label="Jenis Kelamin" htmlFor="gender" error={errors.gender}>
                                         <Select
                                             name="gender"
                                             defaultValue={doctorProfile?.gender ?? ''}
@@ -186,11 +160,7 @@ export default function Profile({ doctorProfile, specialists }: ProfileProps) {
                                         </Select>
                                     </FormField>
 
-                                    <FormField
-                                        label="Tanggal Lahir"
-                                        htmlFor="birth_date"
-                                        error={errors.birth_date}
-                                    >
+                                    <FormField label="Tanggal Lahir" htmlFor="birth_date" error={errors.birth_date}>
                                         <Input
                                             id="birth_date"
                                             name="birth_date"
@@ -199,17 +169,11 @@ export default function Profile({ doctorProfile, specialists }: ProfileProps) {
                                         />
                                     </FormField>
 
-                                    <FormField
-                                        label="Spesialis"
-                                        htmlFor="specialist_id"
-                                        error={errors.specialist_id}
-                                    >
+                                    <FormField label="Spesialis" htmlFor="specialist_id" error={errors.specialist_id}>
                                         <Select
                                             name="specialist_id"
                                             defaultValue={
-                                                doctorProfile?.specialist_id
-                                                    ? String(doctorProfile.specialist_id)
-                                                    : ''
+                                                doctorProfile?.specialist_id ? String(doctorProfile.specialist_id) : ''
                                             }
                                             items={specialistItems}
                                         >
@@ -241,23 +205,11 @@ export default function Profile({ doctorProfile, specialists }: ProfileProps) {
                                         />
                                     </FormField>
 
-                                    <FormField
-                                        label="No. Telp 1"
-                                        htmlFor="phone"
-                                        error={errors.phone}
-                                    >
-                                        <Input
-                                            id="phone"
-                                            name="phone"
-                                            defaultValue={doctorProfile?.phone ?? ''}
-                                        />
+                                    <FormField label="No. Telp 1" htmlFor="phone" error={errors.phone}>
+                                        <Input id="phone" name="phone" defaultValue={doctorProfile?.phone ?? ''} />
                                     </FormField>
 
-                                    <FormField
-                                        label="No. Telp 2"
-                                        htmlFor="phone_alt"
-                                        error={errors.phone_alt}
-                                    >
+                                    <FormField label="No. Telp 2" htmlFor="phone_alt" error={errors.phone_alt}>
                                         <Input
                                             id="phone_alt"
                                             name="phone_alt"
@@ -265,23 +217,11 @@ export default function Profile({ doctorProfile, specialists }: ProfileProps) {
                                         />
                                     </FormField>
 
-                                    <FormField
-                                        label="Alumni"
-                                        htmlFor="alumni"
-                                        error={errors.alumni}
-                                    >
-                                        <Input
-                                            id="alumni"
-                                            name="alumni"
-                                            defaultValue={doctorProfile?.alumni ?? ''}
-                                        />
+                                    <FormField label="Alumni" htmlFor="alumni" error={errors.alumni}>
+                                        <Input id="alumni" name="alumni" defaultValue={doctorProfile?.alumni ?? ''} />
                                     </FormField>
 
-                                    <FormField
-                                        label="Pekerjaan"
-                                        htmlFor="occupation"
-                                        error={errors.occupation}
-                                    >
+                                    <FormField label="Pekerjaan" htmlFor="occupation" error={errors.occupation}>
                                         <Input
                                             id="occupation"
                                             name="occupation"
@@ -317,20 +257,16 @@ export default function Profile({ doctorProfile, specialists }: ProfileProps) {
                 </CardHeader>
                 <CardContent>
                     <AlertDialog>
-                        <AlertDialogTrigger
-                            render={<Button variant="destructive">Hapus Akun</Button>}
-                        />
+                        <AlertDialogTrigger render={<Button variant="destructive">Hapus Akun</Button>} />
                         <AlertDialogContent>
                             <Form action="/settings/profile" method="delete" className="space-y-4">
                                 {({ errors, processing }) => (
                                     <>
                                         <AlertDialogHeader>
-                                            <AlertDialogTitle>
-                                                Yakin ingin menghapus akun Anda?
-                                            </AlertDialogTitle>
+                                            <AlertDialogTitle>Yakin ingin menghapus akun Anda?</AlertDialogTitle>
                                             <AlertDialogDescription>
-                                                Tindakan ini tidak dapat dibatalkan. Data profil dan
-                                                klinik milik Anda akan dihapus permanen.
+                                                Tindakan ini tidak dapat dibatalkan. Data profil dan klinik milik Anda
+                                                akan dihapus permanen.
                                             </AlertDialogDescription>
                                         </AlertDialogHeader>
 
@@ -340,12 +276,7 @@ export default function Profile({ doctorProfile, specialists }: ProfileProps) {
                                                 htmlFor="delete_password"
                                                 error={errors.password}
                                             >
-                                                <Input
-                                                    id="delete_password"
-                                                    name="password"
-                                                    type="password"
-                                                    required
-                                                />
+                                                <Input id="delete_password" name="password" type="password" required />
                                             </FormField>
                                         )}
 

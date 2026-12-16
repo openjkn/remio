@@ -3,14 +3,7 @@ import { Link, router } from '@inertiajs/react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { PatientSchedule } from '@/types';
 
@@ -33,16 +26,11 @@ export default function SchedulesIndex({ schedules }: { schedules: PatientSchedu
     }
 
     return (
-        <AppLayout
-            title="Jadwal Pasien"
-            breadcrumbs={[{ title: 'Jadwal Pasien' }]}
-        >
+        <AppLayout title="Jadwal Pasien" breadcrumbs={[{ title: 'Jadwal Pasien' }]}>
             <div className="space-y-6">
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">Jadwal Pasien</h1>
-                    <p className="text-sm text-muted-foreground">
-                        Daftar rencana kunjungan ulang dan kontrol pasien.
-                    </p>
+                    <p className="text-sm text-muted-foreground">Daftar rencana kunjungan ulang dan kontrol pasien.</p>
                 </div>
 
                 <Card>
@@ -66,10 +54,7 @@ export default function SchedulesIndex({ schedules }: { schedules: PatientSchedu
                                 <TableBody>
                                     {schedules.length === 0 ? (
                                         <TableRow>
-                                            <TableCell
-                                                colSpan={7}
-                                                className="py-8 text-center text-muted-foreground"
-                                            >
+                                            <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
                                                 Belum ada jadwal pasien.
                                             </TableCell>
                                         </TableRow>
@@ -117,9 +102,7 @@ export default function SchedulesIndex({ schedules }: { schedules: PatientSchedu
                                                                 <Button
                                                                     size="xs"
                                                                     variant="ghost"
-                                                                    onClick={() =>
-                                                                        cancelSchedule(item)
-                                                                    }
+                                                                    onClick={() => cancelSchedule(item)}
                                                                 >
                                                                     Batalkan
                                                                 </Button>

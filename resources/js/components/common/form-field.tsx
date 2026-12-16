@@ -11,14 +11,7 @@ interface FormFieldProps {
     labelAction?: ReactNode;
 }
 
-export function FormField({
-    label,
-    htmlFor,
-    error,
-    description,
-    children,
-    labelAction,
-}: FormFieldProps) {
+export function FormField({ label, htmlFor, error, description, children, labelAction }: FormFieldProps) {
     return (
         <Field data-invalid={error ? true : undefined}>
             <div className="flex items-center justify-between gap-2">
