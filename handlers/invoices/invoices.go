@@ -1,44 +1,45 @@
 package invoices
 
 import (
-	"context"
-	"fmt"
+	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"go.laravel.com/auth"
-	"go.laravel.com/date"
-	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
-	"go.laravel.com/str"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 	"app/policies"
 )
 
 type InvoiceItemInput struct {
-	ItemType  string `json:"item_type"`
-	ItemID    *int64 `json:"item_id"`
-	Name      string `json:"name"`
-	Quantity  int    `json:"quantity"`
-	UnitPrice int64  `json:"unit_price"`
+	ItemType   string  `json:"item_type"`
+	ItemID     *int64  `json:"item_id"`
+	Name       string  `json:"name"`
+	Quantity   float64 `json:"quantity"`
+	UnitPrice  int64   `json:"unit_price"`
+	IsCompound bool    `json:"is_compound"`
 }
 
 type StoreInvoice struct {
-	VisitID    *int64             `json:"visit_id"`
-	PatientID  int64              `json:"patient_id"`
-	Discount   int64              `json:"discount"`
-	PaidAmount int64              `json:"paid_amount"`
-	Items      []InvoiceItemInput `json:"items"`
+	VisitID           *int64             `json:"visit_id"`
+	PatientID         int64              `json:"patient_id"`
+	Discount          int64              `json:"discount"`
+	PaidAmount        int64              `json:"paid_amount"`
+	Items             []InvoiceItemInput `json:"items"`
+	ExtraProcedureIDs []int64            `json:"extra_procedure_ids"`
 }
 
 func (f *StoreInvoice) Rules() validation.Rules {
 	return validation.For(f,
-		rule.Field(&f.PatientID, rule.Required),
+		rule.Field(&f.Discount, rule.Min(0)),
+		rule.Field(&f.PaidAmount, rule.Min(0)),
 	)
 }
 
@@ -52,7 +53,7 @@ func Index(r *web.Request) *web.Response {
 		Where("clinic_id", "=", *user.CurrentClinicID).
 		With("patient").
 		OrderByDesc("id").
-		Limit(50).
+		Limit(100).
 		Get(r)
 	if err != nil {
 		return web.Fail(err)
@@ -68,18 +69,19 @@ func Create(r *web.Request) *web.Response {
 	if user.CurrentClinicID == nil {
 		return web.RedirectRoute("clinics.index")
 	}
+	clinicID := *user.CurrentClinicID
 
 	patients, err := model.Query[models.Patient]().
-		Where("clinic_id", "=", *user.CurrentClinicID).
+		Where("clinic_id", "=", clinicID).
 		OrderBy("name").
-		Limit(100).
+		Limit(200).
 		Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	procedures, err := model.Query[models.Procedure]().
-		Where("clinic_id", "=", *user.CurrentClinicID).
+		Where("clinic_id", "=", clinicID).
 		OrderBy("name").
 		Get(r)
 	if err != nil {
@@ -87,7 +89,7 @@ func Create(r *web.Request) *web.Response {
 	}
 
 	medications, err := model.Query[models.Medication]().
-		Where("clinic_id", "=", *user.CurrentClinicID).
+		Where("clinic_id", "=", clinicID).
 		OrderBy("brand_name").
 		Get(r)
 	if err != nil {
@@ -95,7 +97,7 @@ func Create(r *web.Request) *web.Response {
 	}
 
 	visits, err := model.Query[models.Visit]().
-		Where("clinic_id", "=", *user.CurrentClinicID).
+		Where("clinic_id", "=", clinicID).
 		Where("status", "=", models.VisitStatusBilling).
 		With("patient").
 		OrderBy("queue_number").
@@ -104,11 +106,38 @@ func Create(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	var selectedVisit *models.Visit
+	var bill *actions.VisitBill
+
+	if raw := strings.TrimSpace(r.URL.Query().Get("visit_id")); raw != "" {
+		if visitID, err := strconv.ParseInt(raw, 10, 64); err == nil {
+			visit, err := model.Query[models.Visit]().
+				Where("id", "=", visitID).
+				Where("clinic_id", "=", clinicID).
+				With("patient").
+				First(r)
+			if err != nil {
+				return web.Fail(err)
+			}
+			if err := auth.Authorize(r, policies.ViewVisit(&visit)); err != nil {
+				return web.Fail(err)
+			}
+			computed, err := actions.BuildVisitBill(r, clinicID, visit.ID)
+			if err != nil {
+				return web.Fail(err)
+			}
+			selectedVisit = &visit
+			bill = &computed
+		}
+	}
+
 	return inertia.Render("invoices/Create", inertia.Props{
-		"patients":    patients,
-		"procedures":  procedures,
-		"medications": medications,
-		"visits":      visits,
+		"patients":      patients,
+		"procedures":    procedures,
+		"medications":   medications,
+		"visits":        visits,
+		"selectedVisit": selectedVisit,
+		"bill":          bill,
 	})
 }
 
@@ -122,113 +151,59 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if len(form.Items) == 0 {
-		return web.Invalid("items", "Tambahkan minimal satu item tindakan atau obat.")
+	if form.VisitID == nil && form.PatientID == 0 {
+		return web.Invalid("patient_id", "Pilih pasien atau antrian billing terlebih dahulu.")
 	}
 
-	patient, err := model.Find[models.Patient](r, form.PatientID)
-	if err != nil {
-		return web.Fail(err)
+	if form.VisitID != nil {
+		visit, err := model.Find[models.Visit](r, *form.VisitID)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if visit.ClinicID != *user.CurrentClinicID {
+			return web.Abort(http.StatusNotFound)
+		}
+		if err := auth.Authorize(r, policies.ViewVisit(&visit)); err != nil {
+			return web.Fail(err)
+		}
 	}
-	if err := auth.Authorize(r, policies.ViewPatient(&patient)); err != nil {
-		return web.Fail(err)
+	if form.PatientID > 0 {
+		patient, err := model.Find[models.Patient](r, form.PatientID)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if err := auth.Authorize(r, policies.ViewPatient(&patient)); err != nil {
+			return web.Fail(err)
+		}
 	}
 
-	var subtotal int64
-	items := make([]models.InvoiceItem, 0, len(form.Items))
+	items := make([]actions.ManualInvoiceItem, 0, len(form.Items))
 	for _, in := range form.Items {
-		qty := in.Quantity
-		if qty <= 0 {
-			qty = 1
-		}
-		lineTotal := int64(qty) * in.UnitPrice
-		subtotal += lineTotal
-		itemType := models.InvoiceItemProcedure
-		if in.ItemType == models.InvoiceItemMedication {
-			itemType = models.InvoiceItemMedication
-		}
-		items = append(items, models.InvoiceItem{
-			ItemType:   itemType,
+		items = append(items, actions.ManualInvoiceItem{
+			ItemType:   in.ItemType,
 			ItemID:     in.ItemID,
-			Name:       strings.TrimSpace(in.Name),
-			Quantity:   qty,
+			Name:       in.Name,
+			Quantity:   in.Quantity,
 			UnitPrice:  in.UnitPrice,
-			TotalPrice: lineTotal,
+			IsCompound: in.IsCompound,
 		})
 	}
 
-	total := subtotal - form.Discount
-	if total < 0 {
-		total = 0
-	}
-	if form.PaidAmount < total {
-		return web.Invalid("paid_amount", "Jumlah bayar kurang dari total tagihan.")
-	}
-
-	now := date.Now(r)
-	inv := models.Invoice{
-		ClinicID:      *user.CurrentClinicID,
-		VisitID:       form.VisitID,
-		PatientID:     patient.ID,
-		InvoiceNumber: fmt.Sprintf("INV-%s-%s", now.Format("20060102"), strings.ToUpper(str.Random(5))),
-		Subtotal:      subtotal,
-		Discount:      form.Discount,
-		Total:         total,
-		PaidAmount:    form.PaidAmount,
-		ChangeAmount:  form.PaidAmount - total,
-		PaidAt:        now,
-		CreatedBy:     &user.ID,
-	}
-
-	err = db.Transaction(r, func(ctx context.Context) error {
-		if err := model.Create(ctx, &inv); err != nil {
-			return err
-		}
-
-		for i := range items {
-			items[i].InvoiceID = inv.ID
-			if err := model.Create(ctx, &items[i]); err != nil {
-				return err
-			}
-
-			if items[i].ItemType == models.InvoiceItemMedication && items[i].ItemID != nil {
-				med, err := model.Find[models.Medication](ctx, *items[i].ItemID)
-				if err == nil && med.ClinicID == inv.ClinicID {
-					nextStock := med.Stock - items[i].Quantity
-					if nextStock < 0 {
-						nextStock = 0
-					}
-					logEntry := models.MedicationStockLog{
-						ClinicID:     inv.ClinicID,
-						MedicationID: med.ID,
-						Type:         models.StockTypeOut,
-						Reason:       models.StockReasonPatient,
-						Quantity:     items[i].Quantity,
-						StockBefore:  med.Stock,
-						CreatedBy:    &user.ID,
-					}
-					_ = model.Create(ctx, &logEntry)
-					_ = model.Update(ctx, &med, db.Values{"stock": nextStock})
-				}
-			}
-		}
-
-		if form.VisitID != nil {
-			_, err := db.Table("visits").
-				Where("id", "=", *form.VisitID).
-				Where("clinic_id", "=", inv.ClinicID).
-				Update(ctx, db.Values{
-					"status":       models.VisitStatusCompleted,
-					"completed_at": now,
-				})
-			if err != nil {
-				return err
-			}
-		}
-
-		return nil
+	inv, err := actions.PayVisit(r, user, actions.StoreInvoiceInput{
+		VisitID:           form.VisitID,
+		PatientID:         form.PatientID,
+		Discount:          form.Discount,
+		PaidAmount:        form.PaidAmount,
+		Items:             items,
+		ExtraProcedureIDs: form.ExtraProcedureIDs,
 	})
 	if err != nil {
+		if errors.Is(err, actions.ErrInvalidVisitState) {
+			return web.Invalid("visit_id", err.Error())
+		}
+		if errors.Is(err, actions.ErrInsufficientPayment) {
+			return web.Invalid("paid_amount", err.Error())
+		}
 		return web.Fail(err)
 	}
 
@@ -253,4 +228,23 @@ func Show(r *web.Request) *web.Response {
 	return inertia.Render("invoices/Show", inertia.Props{
 		"invoice": inv,
 	})
+}
+
+func Destroy(r *web.Request) *web.Response {
+	inv, err := model.FromRoute[models.Invoice](r, "invoice")
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := auth.Authorize(r, policies.ViewInvoice(&inv)); err != nil {
+		return web.Fail(err)
+	}
+
+	user := models.CurrentUser(r)
+	if err := actions.DeleteInvoice(r, user, &inv); err != nil {
+		return web.Fail(err)
+	}
+
+	inertia.Flash(r, "status", "Invoice dibatalkan dan rekam medis dibuka kembali.")
+
+	return web.RedirectRoute("invoices.index")
 }

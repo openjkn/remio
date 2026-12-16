@@ -42,7 +42,7 @@ export default function DoctorsIndex({ members, canManage }: DoctorsIndexProps) 
     return (
         <AppLayout
             title="Dokter & Staf"
-            breadcrumbs={[{ title: 'Beranda', href: '/dashboard' }, { title: 'Dokter & Staf' }]}
+            breadcrumbs={[{ title: 'Dokter & Staf' }]}
         >
             <div className="space-y-6">
                 <div>

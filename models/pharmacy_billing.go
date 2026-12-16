@@ -34,6 +34,7 @@ type Medication struct {
 	BuyPrice      int64      `json:"buy_price" db:",default"`
 	SellPrice     int64      `json:"sell_price" db:",default"`
 	Stock         int        `json:"stock" db:",default"`
+	PurchasedAt   *time.Time `json:"purchased_at"`
 	ExpiresAt     *time.Time `json:"expires_at"`
 	LegacyID      *int64     `json:"-"`
 	CreatedAt     time.Time  `json:"created_at"`
@@ -52,6 +53,7 @@ type MedicationStockLog struct {
 	StockBefore  int       `json:"stock_before"`
 	Notes        *string   `json:"notes"`
 	CreatedBy    *int64    `json:"created_by"`
+	LegacyID     *int64    `json:"-"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
 }
@@ -96,9 +98,11 @@ type InvoiceItem struct {
 	ItemType   string    `json:"item_type"`
 	ItemID     *int64    `json:"item_id"`
 	Name       string    `json:"name"`
-	Quantity   int       `json:"quantity" db:",default"`
+	Quantity   float64   `json:"quantity" db:",default"`
 	UnitPrice  int64     `json:"unit_price" db:",default"`
 	TotalPrice int64     `json:"total_price" db:",default"`
+	IsCompound bool      `json:"is_compound" db:",default"`
+	LegacyID   *int64    `json:"-"`
 	CreatedAt  time.Time `json:"created_at"`
 	UpdatedAt  time.Time `json:"updated_at"`
 }

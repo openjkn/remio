@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -12,6 +13,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 	"app/policies"
 )
@@ -48,6 +50,7 @@ func Index(r *web.Request) *web.Response {
 
 	schedules, err := model.Query[models.PatientSchedule]().
 		Where("clinic_id", "=", *user.CurrentClinicID).
+		Where("created_by", "=", user.ID).
 		With("patient").
 		OrderBy("next_visit").
 		OrderBy("id").
@@ -101,6 +104,46 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	inertia.Flash(r, "status", "Jadwal kontrol pasien berhasil ditambahkan.")
+
+	return web.Back()
+}
+
+func AddToQueue(r *web.Request) *web.Response {
+	schedule, err := model.FromRoute[models.PatientSchedule](r, "schedule")
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := auth.Authorize(r, policies.ManagePatientSchedule(&schedule)); err != nil {
+		return web.Fail(err)
+	}
+	if schedule.Status != models.ScheduleStatusScheduled {
+		inertia.Flash(r, "status", "Jadwal ini sudah diproses atau dibatalkan.")
+		return web.Back()
+	}
+
+	user := models.CurrentUser(r)
+	doctorID := schedule.CreatedBy
+	if doctorID == nil {
+		doctorID = &user.ID
+	}
+
+	if _, err := actions.QueueVisit(
+		r,
+		schedule.ClinicID,
+		schedule.PatientID,
+		doctorID,
+		date.Now(r),
+		schedule.Agenda,
+		user.ID,
+	); err != nil {
+		return web.Fail(err)
+	}
+
+	if err := model.Update(r, &schedule, db.Values{"status": models.ScheduleStatusCompleted}); err != nil {
+		return web.Fail(err)
+	}
+
+	inertia.Flash(r, "status", "Berhasil menambahkan pasien ke antrian.")
 
 	return web.Back()
 }

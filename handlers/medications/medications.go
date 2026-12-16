@@ -1,11 +1,14 @@
 package medications
 
 import (
+	"context"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -16,16 +19,23 @@ import (
 	"app/policies"
 )
 
+type Filter struct {
+	Q string `json:"q"`
+}
+
 type MedicationForm struct {
-	BrandName    string  `json:"brand_name"`
-	GenericName  string  `json:"generic_name"`
-	Manufacturer string  `json:"manufacturer"`
-	Dosage       float64 `json:"dosage"`
-	Packaging    float64 `json:"packaging"`
-	BuyPrice     int64   `json:"buy_price"`
-	SellPrice    int64   `json:"sell_price"`
-	Stock        int     `json:"stock"`
-	ExpiresAt    string  `json:"expires_at"`
+	BrandName     string  `json:"brand_name"`
+	GenericName   string  `json:"generic_name"`
+	Manufacturer  string  `json:"manufacturer"`
+	Specification string  `json:"specification"`
+	CategoryID    string  `json:"category_id"`
+	Dosage        float64 `json:"dosage"`
+	Packaging     float64 `json:"packaging"`
+	BuyPrice      int64   `json:"buy_price"`
+	SellPrice     int64   `json:"sell_price"`
+	Stock         int     `json:"stock"`
+	PurchasedAt   string  `json:"purchased_at"`
+	ExpiresAt     string  `json:"expires_at"`
 }
 
 func (f *MedicationForm) Rules() validation.Rules {
@@ -42,16 +52,39 @@ func Index(r *web.Request) *web.Response {
 		return web.RedirectRoute("clinics.index")
 	}
 
-	medications, err := model.Query[models.Medication]().
-		Where("clinic_id", "=", *user.CurrentClinicID).
+	filters, err := r.Query[Filter]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	query := model.Query[models.Medication]().
+		Where("clinic_id", "=", *user.CurrentClinicID)
+	if q := strings.TrimSpace(filters.Q); q != "" {
+		like := "%" + q + "%"
+		query = query.WhereGroup(func(b *model.Builder[models.Medication]) *model.Builder[models.Medication] {
+			return b.WhereLike("brand_name", like, false).
+				OrWhereLike("generic_name", like, false).
+				OrWhereLike("manufacturer", like, false)
+		})
+	}
+
+	medications, err := query.
+		With("category").
 		OrderBy("brand_name").
-		Get(r)
+		Paginate(r, r.Page(20))
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	categories, err := model.Query[models.DrugCategory]().OrderBy("name").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	return inertia.Render("medications/Index", inertia.Props{
 		"medications": medications,
+		"categories":  categories,
+		"filters":     filters,
 	})
 }
 
@@ -66,32 +99,108 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	var expiresAt *time.Time
-	if raw := strings.TrimSpace(form.ExpiresAt); raw != "" {
-		t, err := time.Parse("2006-01-02", raw)
-		if err != nil {
-			return web.Invalid("expires_at", "Format tanggal kedaluwarsa tidak valid (YYYY-MM-DD).")
-		}
-		expiresAt = &t
+	purchasedAt, expiresAt, invalid := parseMedicationDates(r, form)
+	if invalid != nil {
+		return invalid
+	}
+	categoryID, invalid := resolveCategory(r, form.CategoryID)
+	if invalid != nil {
+		return invalid
 	}
 
 	med := models.Medication{
-		ClinicID:     *user.CurrentClinicID,
-		BrandName:    strings.TrimSpace(form.BrandName),
-		GenericName:  optStr(form.GenericName),
-		Manufacturer: optStr(form.Manufacturer),
-		Dosage:       form.Dosage,
-		Packaging:    form.Packaging,
-		BuyPrice:     form.BuyPrice,
-		SellPrice:    form.SellPrice,
-		Stock:        form.Stock,
-		ExpiresAt:    expiresAt,
+		ClinicID:      *user.CurrentClinicID,
+		CategoryID:    categoryID,
+		BrandName:     strings.TrimSpace(form.BrandName),
+		GenericName:   optStr(form.GenericName),
+		Manufacturer:  optStr(form.Manufacturer),
+		Specification: optStr(form.Specification),
+		Dosage:        form.Dosage,
+		Packaging:     form.Packaging,
+		BuyPrice:      form.BuyPrice,
+		SellPrice:     form.SellPrice,
+		Stock:         form.Stock,
+		PurchasedAt:   purchasedAt,
+		ExpiresAt:     expiresAt,
 	}
 	if err := model.Create(r, &med); err != nil {
 		return web.Fail(err)
 	}
 
 	inertia.Flash(r, "status", "Data obat berhasil ditambahkan.")
+
+	return web.Back()
+}
+
+func Update(r *web.Request) *web.Response {
+	med, err := model.FromRoute[models.Medication](r, "medication")
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := auth.Authorize(r, policies.ManageMedication(&med)); err != nil {
+		return web.Fail(err)
+	}
+
+	form, err := r.Validate[MedicationForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	purchasedAt, expiresAt, invalid := parseMedicationDates(r, form)
+	if invalid != nil {
+		return invalid
+	}
+	categoryID, invalid := resolveCategory(r, form.CategoryID)
+	if invalid != nil {
+		return invalid
+	}
+
+	user := models.CurrentUser(r)
+	err = db.Transaction(r, func(ctx context.Context) error {
+		if form.Stock != med.Stock {
+			logType := models.StockTypeIn
+			if form.Stock < med.Stock {
+				logType = models.StockTypeOut
+			}
+			quantity := form.Stock - med.Stock
+			if quantity < 0 {
+				quantity = -quantity
+			}
+			logEntry := models.MedicationStockLog{
+				ClinicID:     med.ClinicID,
+				MedicationID: med.ID,
+				Type:         logType,
+				Reason:       models.StockReasonAdjustment,
+				Quantity:     quantity,
+				StockBefore:  med.Stock,
+				Notes:        optStr("Via Update"),
+				CreatedBy:    &user.ID,
+			}
+			if err := model.Create(ctx, &logEntry); err != nil {
+				return err
+			}
+		}
+
+		return model.Update(ctx, &med, db.Values{
+			"category_id":   categoryID,
+			"brand_name":    strings.TrimSpace(form.BrandName),
+			"generic_name":  optStr(form.GenericName),
+			"manufacturer":  optStr(form.Manufacturer),
+			"specification": optStr(form.Specification),
+			"dosage":        form.Dosage,
+			"packaging":     form.Packaging,
+			"buy_price":     form.BuyPrice,
+			"sell_price":    form.SellPrice,
+			"stock":         form.Stock,
+			"purchased_at":  purchasedAt,
+			"expires_at":    expiresAt,
+		})
+	})
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	inertia.Flash(r, "status", "Data obat berhasil diperbarui.")
 
 	return web.Back()
 }
@@ -105,6 +214,35 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	for _, check := range []struct {
+		table  string
+		column string
+	}{
+		{"medical_record_medications", "medication_id"},
+		{"medical_record_compound_items", "medication_id"},
+		{"medical_record_child_medications", "medication_id"},
+	} {
+		exists, err := db.Table(check.table).Where(check.column, "=", med.ID).Exists(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if exists {
+			inertia.Flash(r, "status", "Data obat tidak dapat dihapus karena sudah digunakan pada rekam medis.")
+			return web.Back()
+		}
+	}
+	usedInInvoice, err := db.Table("invoice_items").
+		Where("item_type", "=", models.InvoiceItemMedication).
+		Where("item_id", "=", med.ID).
+		Exists(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if usedInInvoice {
+		inertia.Flash(r, "status", "Data obat tidak dapat dihapus karena sudah memiliki transaksi.")
+		return web.Back()
+	}
+
 	if err := model.Delete(r, &med); err != nil {
 		return web.Fail(err)
 	}
@@ -112,6 +250,44 @@ func Destroy(r *web.Request) *web.Response {
 	inertia.Flash(r, "status", "Data obat berhasil dihapus.")
 
 	return web.Back()
+}
+
+func parseMedicationDates(r *web.Request, form MedicationForm) (*time.Time, *time.Time, *web.Response) {
+	var purchasedAt *time.Time
+	if raw := strings.TrimSpace(form.PurchasedAt); raw != "" {
+		t, err := time.Parse("2006-01-02", raw)
+		if err != nil {
+			res := web.Invalid("purchased_at", "Format tanggal beli tidak valid (YYYY-MM-DD).")
+			return nil, nil, res
+		}
+		purchasedAt = &t
+	}
+	var expiresAt *time.Time
+	if raw := strings.TrimSpace(form.ExpiresAt); raw != "" {
+		t, err := time.Parse("2006-01-02", raw)
+		if err != nil {
+			res := web.Invalid("expires_at", "Format tanggal kedaluwarsa tidak valid (YYYY-MM-DD).")
+			return nil, nil, res
+		}
+		expiresAt = &t
+	}
+	return purchasedAt, expiresAt, nil
+}
+
+func resolveCategory(r *web.Request, raw string) (*int64, *web.Response) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil, nil
+	}
+	id, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || id <= 0 {
+		return nil, web.Invalid("category_id", "Golongan obat tidak valid.")
+	}
+	category, err := model.Find[models.DrugCategory](r, id)
+	if err != nil {
+		return nil, web.Invalid("category_id", "Golongan obat tidak ditemukan.")
+	}
+	return &category.ID, nil
 }
 
 func optStr(s string) *string {

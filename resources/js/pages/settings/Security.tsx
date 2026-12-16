@@ -19,11 +19,7 @@ export default function Security() {
         <SettingsLayout
             title="Keamanan"
             description="Kelola kata sandi, akun sosial, dan sesi aktif perangkat lain."
-            breadcrumbs={[
-                { title: 'Beranda', href: '/dashboard' },
-                { title: 'Pengaturan', href: '/settings/profile' },
-                { title: 'Keamanan' },
-            ]}
+            breadcrumbs={[{ title: 'Keamanan' }]}
         >
             <Card>
                 <CardHeader>
@@ -64,7 +60,7 @@ export default function Security() {
 
                         {showPasswordForm && (
                             <Form
-                                action="/settings/password"
+                                action="/settings/security/password"
                                 method="put"
                                 resetOnSuccess
                                 onSuccess={() => setShowPasswordForm(false)}

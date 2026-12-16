@@ -4,6 +4,8 @@ import {
     CalendarClock,
     ClipboardList,
     FileText,
+    History,
+    Layers,
     LayoutDashboard,
     NotebookText,
     Pill,
@@ -46,50 +48,51 @@ export const appNavGroups: NavGroup[] = [
                 href: '/visits?stage=billing',
                 icon: Receipt,
             },
-        ],
-    },
-    {
-        label: 'Manajemen',
-        items: [
             {
-                title: 'Pasien',
-                href: '/patients',
-                icon: Users,
-            },
-            {
-                title: 'Obat',
-                href: '/medications',
-                icon: Pill,
-            },
-            {
-                title: 'Rekam Medis',
-                href: '/medical-records',
-                icon: FileText,
-            },
-            {
-                title: 'Jadwal Pasien',
-                href: '/schedules',
-                icon: CalendarClock,
-            },
-            {
-                title: 'Tindakan',
-                href: '/procedures',
-                icon: Activity,
-            },
-            {
-                title: 'Dokter',
-                href: '/doctors',
-                icon: Stethoscope,
-            },
-            {
-                title: 'Template SOAP',
-                href: '/soap-templates',
-                icon: NotebookText,
-            },
-            {
-                title: 'Invoice',
-                href: '/invoices',
-                icon: Receipt,
+                title: 'Manajemen',
+                icon: Layers,
+                children: [
+                    {
+                        title: 'Pasien',
+                        href: '/patients',
+                        icon: Users,
+                    },
+                    {
+                        title: 'Obat',
+                        href: '/medications',
+                        icon: Pill,
+                    },
+                    {
+                        title: 'Rekam Medis',
+                        href: '/medical-records',
+                        icon: FileText,
+                    },
+                    {
+                        title: 'Tindakan',
+                        href: '/procedures',
+                        icon: Activity,
+                    },
+                    {
+                        title: 'Jadwal Pasien',
+                        href: '/schedules',
+                        icon: CalendarClock,
+                    },
+                    {
+                        title: 'Dokter',
+                        href: '/doctors',
+                        icon: Stethoscope,
+                    },
+                    {
+                        title: 'Template SOAP',
+                        href: '/soap-templates',
+                        icon: NotebookText,
+                    },
+                    {
+                        title: 'Invoice',
+                        href: '/invoices',
+                        icon: Receipt,
+                    },
+                ],
             },
         ],
     },
@@ -99,9 +102,45 @@ export const adminNavGroup: NavGroup = {
     label: 'Admin Platform',
     items: [
         {
-            title: 'Panel Admin',
-            href: '/admin',
+            title: 'Admin',
             icon: ShieldAlert,
+            children: [
+                {
+                    title: 'Klinik',
+                    href: '/admin/clinics',
+                    icon: Building2,
+                },
+                {
+                    title: 'User',
+                    href: '/admin/users',
+                    icon: Users,
+                },
+                {
+                    title: 'Diagnosis',
+                    href: '/admin/diagnoses',
+                    icon: FileText,
+                },
+                {
+                    title: 'Golongan Obat',
+                    href: '/admin/drug-categories',
+                    icon: Pill,
+                },
+                {
+                    title: 'Dokter',
+                    href: '/admin/doctors',
+                    icon: Stethoscope,
+                },
+                {
+                    title: 'Spesialis',
+                    href: '/admin/specialists',
+                    icon: Activity,
+                },
+            ],
+        },
+        {
+            title: 'Histori Akses',
+            href: '/settings/access-history',
+            icon: History,
         },
     ],
 };
@@ -113,13 +152,13 @@ export const settingsNavItems: NavItem[] = [
         icon: UserCog,
     },
     {
-        title: 'Klinik',
-        href: '/settings/clinics',
-        icon: Building2,
-    },
-    {
         title: 'Keamanan',
         href: '/settings/security',
         icon: ShieldCheck,
+    },
+    {
+        title: 'Klinik',
+        href: '/settings/clinics',
+        icon: Building2,
     },
 ];

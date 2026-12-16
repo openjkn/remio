@@ -48,35 +48,148 @@ func (cmd *ImportLegacy) Run(ctx context.Context, c *console.Console) error {
 		return fmt.Errorf("ping legacy mariadb: %w", err)
 	}
 
-	userMap, err := importUsers(ctx, src, c)
-	if err != nil {
+	var (
+		userMap       map[int64]int64
+		clinicMap     map[int64]int64
+		specialistMap map[int64]int64
+		medicationMap map[int64]int64
+		procedureMap  map[int64]int64
+		patientMap    map[string]int64
+		patientClinic map[int64]int64
+		visitMap      map[int64]visitRef
+		recordMap     map[int64]recordRef
+	)
+
+	runPhase := func(name string, fn func(context.Context) error) error {
+		start := time.Now()
+		if err := db.Transaction(ctx, fn); err != nil {
+			return fmt.Errorf("fase %s gagal: %w", name, err)
+		}
+		c.Line(fmt.Sprintf("[selesai] %s (%s)", name, time.Since(start).Round(time.Millisecond)))
+		return nil
+	}
+
+	if err := runPhase("users", func(ctx context.Context) error {
+		imported, err := importUsers(ctx, src, c)
+		userMap = imported
+		return err
+	}); err != nil {
 		return err
 	}
 
-	clinicMap, err := importClinics(ctx, src, userMap, c)
-	if err != nil {
+	if err := runPhase("clinics", func(ctx context.Context) error {
+		imported, err := importClinics(ctx, src, userMap, c)
+		clinicMap = imported
+		return err
+	}); err != nil {
 		return err
 	}
 
-	if err := linkUsersToClinics(ctx, src, userMap, clinicMap); err != nil {
+	if err := runPhase("link users to clinics", func(ctx context.Context) error {
+		return linkUsersToClinics(ctx, src, userMap, clinicMap)
+	}); err != nil {
 		return err
 	}
 
-	if err := importClinicCredits(ctx, src, clinicMap, userMap, c); err != nil {
+	if err := runPhase("clinic credits", func(ctx context.Context) error {
+		return importClinicCredits(ctx, src, clinicMap, userMap, c)
+	}); err != nil {
 		return err
 	}
 
-	if err := importDoctorProfiles(ctx, src, userMap, c); err != nil {
+	if err := runPhase("specialists", func(ctx context.Context) error {
+		imported, err := importSpecialists(ctx, src, c)
+		specialistMap = imported
+		return err
+	}); err != nil {
 		return err
 	}
 
-	c.Success("Import data inti legacy selesai.")
+	if err := runPhase("doctor profiles", func(ctx context.Context) error {
+		return importDoctorProfiles(ctx, src, userMap, specialistMap, c)
+	}); err != nil {
+		return err
+	}
+
+	if err := runPhase("diagnoses", func(ctx context.Context) error {
+		return importDiagnoses(ctx, src, c)
+	}); err != nil {
+		return err
+	}
+
+	if err := runPhase("medications & stock logs", func(ctx context.Context) error {
+		meds, _, err := importMedications(ctx, src, clinicMap, c)
+		medicationMap = meds
+		return err
+	}); err != nil {
+		return err
+	}
+
+	if err := runPhase("procedures", func(ctx context.Context) error {
+		proc, err := importProcedures(ctx, src, clinicMap, c)
+		procedureMap = proc
+		return err
+	}); err != nil {
+		return err
+	}
+
+	if err := runPhase("soap templates", func(ctx context.Context) error {
+		return importSoapTemplates(ctx, src, userMap, clinicMap, c)
+	}); err != nil {
+		return err
+	}
+
+	if err := runPhase("patients", func(ctx context.Context) error {
+		patients, clinics, err := importPatients(ctx, src, clinicMap, c)
+		patientMap = patients
+		patientClinic = clinics
+		return err
+	}); err != nil {
+		return err
+	}
+
+	if err := runPhase("visits", func(ctx context.Context) error {
+		visits, err := importVisits(ctx, src, clinicMap, userMap, patientMap)
+		visitMap = visits
+		return err
+	}); err != nil {
+		return err
+	}
+
+	if err := runPhase("medical records", func(ctx context.Context) error {
+		records, err := importMedicalRecords(ctx, src, userMap, patientMap, patientClinic, visitMap, c)
+		recordMap = records
+		return err
+	}); err != nil {
+		return err
+	}
+
+	if err := runPhase("medical record children", func(ctx context.Context) error {
+		return importMedicalRecordChildren(ctx, src, recordMap, medicationMap, procedureMap, c)
+	}); err != nil {
+		return err
+	}
+
+	if err := runPhase("invoices & items", func(ctx context.Context) error {
+		return importInvoices(ctx, src, patientMap, patientClinic, medicationMap, procedureMap, visitMap, c)
+	}); err != nil {
+		return err
+	}
+
+	if err := runPhase("patient schedules", func(ctx context.Context) error {
+		return importPatientSchedules(ctx, src, patientMap, patientClinic, userMap, c)
+	}); err != nil {
+		return err
+	}
+
+	c.Success("Import data legacy selesai.")
 	return nil
 }
 
 func importUsers(ctx context.Context, src *sql.DB, c *console.Console) (map[int64]int64, error) {
 	rows, err := src.QueryContext(ctx, `
-		SELECT id, username, email, password_hash, role, status, banned_at
+		SELECT id, username, email, password_hash, role, status,
+		       DATE_FORMAT(banned_at, '%Y-%m-%d %H:%i:%s')
 		FROM user
 		ORDER BY id ASC
 	`)
@@ -96,7 +209,7 @@ func importUsers(ctx context.Context, src *sql.DB, c *console.Console) (map[int6
 			passwordHash string
 			legacyRole   sql.NullInt64
 			status       int
-			bannedAt     sql.NullTime
+			bannedAt     sql.NullString
 		)
 		if err := rows.Scan(&legacyID, &username, &email, &passwordHash, &legacyRole, &status, &bannedAt); err != nil {
 			return nil, err
@@ -135,9 +248,8 @@ func importUsers(ctx context.Context, src *sql.DB, c *console.Console) (map[int6
 		}
 
 		var suspendedAt *time.Time
-		if bannedAt.Valid {
-			t := bannedAt.Time
-			suspendedAt = &t
+		if banned := parseLegacyTime(bannedAt.String); banned != nil {
+			suspendedAt = banned
 		} else if status == 0 {
 			now := time.Now()
 			suspendedAt = &now
@@ -360,9 +472,10 @@ func importClinicCredits(ctx context.Context, src *sql.DB, clinicMap, userMap ma
 	return rows.Err()
 }
 
-func importDoctorProfiles(ctx context.Context, src *sql.DB, userMap map[int64]int64, c *console.Console) error {
+func importDoctorProfiles(ctx context.Context, src *sql.DB, userMap, specialistMap map[int64]int64, c *console.Console) error {
 	rows, err := src.QueryContext(ctx, `
-		SELECT user_id, nama, no_telp, no_telp_2, waktu_praktek, alumni, jenis_kelamin, tanggal_lahir, alamat, foto
+		SELECT user_id, nama, no_telp, no_telp_2, waktu_praktek, alumni, jenis_kelamin,
+		       DATE_FORMAT(tanggal_lahir, '%Y-%m-%d'), alamat, foto, spesialis
 		FROM dokter
 	`)
 	if err != nil {
@@ -378,10 +491,11 @@ func importDoctorProfiles(ctx context.Context, src *sql.DB, userMap map[int64]in
 			phone, phoneAlt  sql.NullString
 			schedule, alumni sql.NullString
 			gender           sql.NullString
-			birthDate        sql.NullTime
+			birthDate        sql.NullString
 			address, photo   sql.NullString
+			legacySpecialist sql.NullInt64
 		)
-		if err := rows.Scan(&legacyUserID, &name, &phone, &phoneAlt, &schedule, &alumni, &gender, &birthDate, &address, &photo); err != nil {
+		if err := rows.Scan(&legacyUserID, &name, &phone, &phoneAlt, &schedule, &alumni, &gender, &birthDate, &address, &photo, &legacySpecialist); err != nil {
 			return err
 		}
 
@@ -397,14 +511,18 @@ func importDoctorProfiles(ctx context.Context, src *sql.DB, userMap map[int64]in
 			continue
 		}
 
-		var bd *time.Time
-		if birthDate.Valid {
-			t := birthDate.Time
-			bd = &t
+		bd := parseLegacyDate(birthDate.String)
+
+		var specialistID *int64
+		if legacySpecialist.Valid {
+			if mapped, ok := specialistMap[legacySpecialist.Int64]; ok {
+				specialistID = &mapped
+			}
 		}
 
 		dp := models.DoctorProfile{
 			UserID:           userID,
+			SpecialistID:     specialistID,
 			Phone:            nullStringPtr(phone),
 			PhoneAlt:         nullStringPtr(phoneAlt),
 			PracticeSchedule: nullStringPtr(schedule),

@@ -25,12 +25,14 @@ export function Breadcrumbs({ items }: { items: BreadcrumbItem[] }) {
                     return (
                         <Fragment key={`${item.title}-${index}`}>
                             <UIBreadcrumbItem>
-                                {isLast || !item.href ? (
+                                {isLast ? (
                                     <BreadcrumbPage>{item.title}</BreadcrumbPage>
-                                ) : (
+                                ) : item.href ? (
                                     <BreadcrumbLink render={<Link href={item.href} />}>
                                         {item.title}
                                     </BreadcrumbLink>
+                                ) : (
+                                    <span className="text-muted-foreground">{item.title}</span>
                                 )}
                             </UIBreadcrumbItem>
                             {!isLast && <BreadcrumbSeparator />}

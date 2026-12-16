@@ -16,6 +16,29 @@ import (
 	"app/policies"
 )
 
+func Index(r *web.Request) *web.Response {
+	med, err := model.FromRoute[models.Medication](r, "medication")
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := auth.Authorize(r, policies.ManageMedication(&med)); err != nil {
+		return web.Fail(err)
+	}
+
+	logs, err := model.Query[models.MedicationStockLog]().
+		Where("medication_id", "=", med.ID).
+		OrderByDesc("id").
+		Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("medications/Stocks", inertia.Props{
+		"medication": med,
+		"logs":       logs,
+	})
+}
+
 type AdjustStock struct {
 	Type     string `json:"type"`
 	Quantity int    `json:"quantity"`

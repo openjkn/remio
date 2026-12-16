@@ -22,10 +22,6 @@ func (f *UpdatePassword) Rules() validation.Rules {
 	)
 }
 
-func Edit(r *web.Request) *web.Response {
-	return inertia.Render("settings/Password")
-}
-
 func Update(r *web.Request) *web.Response {
 	form, err := r.Validate[UpdatePassword]()
 	if err != nil {

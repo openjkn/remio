@@ -17,6 +17,9 @@ func ViewMedicalRecord(record *models.MedicalRecord) auth.Ability[models.User] {
 		if member == nil {
 			return auth.DenyAsNotFound()
 		}
+		if record.DoctorID != nil && *record.DoctorID != user.ID {
+			return auth.DenyAsNotFound()
+		}
 
 		return nil
 	})
@@ -29,6 +32,9 @@ func UpdateMedicalRecord(record *models.MedicalRecord) auth.Ability[models.User]
 			return err
 		}
 		if member == nil {
+			return auth.DenyAsNotFound()
+		}
+		if record.DoctorID != nil && *record.DoctorID != user.ID {
 			return auth.DenyAsNotFound()
 		}
 		if record.Locked {

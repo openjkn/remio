@@ -34,6 +34,7 @@ type User struct {
 	UpdatedAt       time.Time        `json:"updated_at"`
 
 	HasPassword   bool    `json:"has_password" db:"-"`
+	ClinicRole    string  `json:"clinic_role,omitempty" db:"-"`
 	CurrentClinic *Clinic `json:"current_clinic,omitzero" model:"belongs_to"`
 }
 

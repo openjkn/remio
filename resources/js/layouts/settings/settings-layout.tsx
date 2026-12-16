@@ -36,18 +36,19 @@ export function SettingsLayout({
                         <nav className="flex flex-row flex-wrap gap-1 lg:flex-col">
                             {settingsNavItems.map((item) => {
                                 const Icon = item.icon;
-                                const active = url === item.href || url.startsWith(item.href + '/');
+                                const href = item.href ?? '';
+                                const active = url === href || (href !== '' && url.startsWith(href + '/'));
 
                                 return (
                                     <Button
-                                        key={item.href}
+                                        key={href}
                                         variant={active ? 'secondary' : 'ghost'}
                                         className={cn(
                                             'justify-start gap-2',
                                             active && 'font-medium',
                                         )}
                                         nativeButton={false}
-                                        render={<Link href={item.href} />}
+                                        render={<Link href={href} />}
                                     >
                                         {Icon && <Icon className="size-4" />}
                                         <span>{item.title}</span>

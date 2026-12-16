@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -14,6 +15,10 @@ import (
 	"app/models"
 	"app/policies"
 )
+
+type Filter struct {
+	Q string `json:"q"`
+}
 
 type ProcedureForm struct {
 	Name         string `json:"name"`
@@ -34,16 +39,25 @@ func Index(r *web.Request) *web.Response {
 		return web.RedirectRoute("clinics.index")
 	}
 
-	procedures, err := model.Query[models.Procedure]().
-		Where("clinic_id", "=", *user.CurrentClinicID).
-		OrderBy("name").
-		Get(r)
+	filters, err := r.Query[Filter]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	query := model.Query[models.Procedure]().
+		Where("clinic_id", "=", *user.CurrentClinicID)
+	if q := strings.TrimSpace(filters.Q); q != "" {
+		query = query.WhereLike("name", "%"+q+"%", false)
+	}
+
+	procedures, err := query.OrderBy("name").Paginate(r, r.Page(20))
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	return inertia.Render("procedures/Index", inertia.Props{
 		"procedures": procedures,
+		"filters":    filters,
 	})
 }
 
@@ -74,6 +88,34 @@ func Store(r *web.Request) *web.Response {
 	return web.Back()
 }
 
+func Update(r *web.Request) *web.Response {
+	proc, err := model.FromRoute[models.Procedure](r, "procedure")
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := auth.Authorize(r, policies.ManageProcedure(&proc)); err != nil {
+		return web.Fail(err)
+	}
+
+	form, err := r.Validate[ProcedureForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := model.Update(r, &proc, db.Values{
+		"name":          strings.TrimSpace(form.Name),
+		"doctor_fee":    form.DoctorFee,
+		"assistant_fee": form.AssistantFee,
+		"is_mandatory":  form.IsMandatory,
+	}); err != nil {
+		return web.Fail(err)
+	}
+
+	inertia.Flash(r, "status", "Data tindakan berhasil diperbarui.")
+
+	return web.Back()
+}
+
 func Destroy(r *web.Request) *web.Response {
 	proc, err := model.FromRoute[models.Procedure](r, "procedure")
 	if err != nil {
@@ -81,6 +123,19 @@ func Destroy(r *web.Request) *web.Response {
 	}
 	if err := auth.Authorize(r, policies.ManageProcedure(&proc)); err != nil {
 		return web.Fail(err)
+	}
+	if proc.IsMandatory {
+		inertia.Flash(r, "status", "Tindakan wajib tidak dapat dihapus.")
+		return web.Back()
+	}
+
+	used, err := db.Table("medical_record_procedures").Where("procedure_id", "=", proc.ID).Exists(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if used {
+		inertia.Flash(r, "status", "Data tindakan tidak dapat dihapus karena sudah digunakan pada rekam medis.")
+		return web.Back()
 	}
 
 	if err := model.Delete(r, &proc); err != nil {

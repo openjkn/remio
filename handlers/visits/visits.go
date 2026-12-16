@@ -1,22 +1,19 @@
 package visits
 
 import (
-	"context"
-	"fmt"
 	"net/http"
 	"strings"
 	"time"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/date"
-	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
-	"go.laravel.com/str"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 	"app/policies"
 )
@@ -28,16 +25,20 @@ type VisitFilter struct {
 }
 
 type StoreVisit struct {
-	PatientID *int64 `json:"patient_id"`
-	DoctorID  *int64 `json:"doctor_id"`
-	VisitDate string `json:"visit_date"`
-	Notes     string `json:"notes"`
-	Name      string `json:"name"`
-	NIK       string `json:"nik"`
-	BirthDate string `json:"birth_date"`
-	Gender    string `json:"gender"`
-	Phone     string `json:"phone"`
-	Address   string `json:"address"`
+	PatientID    *int64 `json:"patient_id"`
+	DoctorID     *int64 `json:"doctor_id"`
+	VisitDate    string `json:"visit_date"`
+	Notes        string `json:"notes"`
+	Name         string `json:"name"`
+	NIK          string `json:"nik"`
+	BirthDate    string `json:"birth_date"`
+	Gender       string `json:"gender"`
+	Phone        string `json:"phone"`
+	Address      string `json:"address"`
+	Email        string `json:"email"`
+	Occupation   string `json:"occupation"`
+	GuardianName string `json:"guardian_name"`
+	Allergies    string `json:"allergies"`
 }
 
 func (f *StoreVisit) Rules() validation.Rules {
@@ -47,6 +48,9 @@ func (f *StoreVisit) Rules() validation.Rules {
 		rule.Field(&f.NIK, rule.Max(25)),
 		rule.Field(&f.Gender, rule.Max(20)),
 		rule.Field(&f.Phone, rule.Max(50)),
+		rule.Field(&f.Email, rule.Max(255)),
+		rule.Field(&f.Occupation, rule.Max(100)),
+		rule.Field(&f.GuardianName, rule.Max(100)),
 	)
 }
 
@@ -71,17 +75,25 @@ func Index(r *web.Request) *web.Response {
 	}
 	q := strings.TrimSpace(filters.Q)
 
+	doctorOnly, err := policies.IsDoctorOnly(r, user)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	baseQuery := model.Query[models.Visit]().
 		Where("clinic_id", "=", *user.CurrentClinicID).
 		Where("visit_date", "=", visitDate).
 		Where("status", "!=", models.VisitStatusCancelled)
+	if doctorOnly {
+		baseQuery = baseQuery.Where("doctor_id", "=", user.ID)
+	}
 
 	if q != "" {
 		like := "%" + q + "%"
 		matchingPatients, err := model.Query[models.Patient]().
 			Where("clinic_id", "=", *user.CurrentClinicID).
 			WhereGroup(func(g *model.Builder[models.Patient]) *model.Builder[models.Patient] {
-				return g.Where("name", "ILIKE", like).OrWhere("mr", "ILIKE", like)
+				return g.WhereLike("name", like, false).OrWhereLike("mr", like, false)
 			}).
 			Get(r)
 		if err != nil {
@@ -126,7 +138,7 @@ func Index(r *web.Request) *web.Response {
 	patients, err := model.Query[models.Patient]().
 		Where("clinic_id", "=", *user.CurrentClinicID).
 		OrderBy("name").
-		Limit(100).
+		Limit(200).
 		Get(r)
 	if err != nil {
 		return web.Fail(err)
@@ -165,16 +177,29 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	clinicID := *user.CurrentClinicID
 	visitDate := date.Now(r)
-	if strings.TrimSpace(form.VisitDate) != "" {
-		parsed, err := time.Parse("2006-01-02", strings.TrimSpace(form.VisitDate))
+	if raw := strings.TrimSpace(form.VisitDate); raw != "" {
+		parsed, err := time.Parse("2006-01-02", raw)
 		if err != nil {
 			return web.Invalid("visit_date", "Format tanggal periksa tidak valid (YYYY-MM-DD).")
 		}
 		visitDate = parsed
 	}
 
-	var patientID int64
+	if form.DoctorID != nil && *form.DoctorID > 0 {
+		exists, err := model.Query[models.ClinicMember]().
+			Where("clinic_id", "=", clinicID).
+			Where("user_id", "=", *form.DoctorID).
+			Exists(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if !exists {
+			return web.Invalid("doctor_id", "Dokter pemeriksa tidak ditemukan di klinik ini.")
+		}
+	}
+
 	if form.PatientID != nil && *form.PatientID > 0 {
 		patient, err := model.Find[models.Patient](r, *form.PatientID)
 		if err != nil {
@@ -183,18 +208,22 @@ func Store(r *web.Request) *web.Response {
 		if err := auth.Authorize(r, policies.ViewPatient(&patient)); err != nil {
 			return web.Fail(err)
 		}
-		if patient.ClinicID != *user.CurrentClinicID {
+		if patient.ClinicID != clinicID {
 			return web.Abort(http.StatusNotFound)
 		}
-		patientID = patient.ID
-	} else {
-		if strings.TrimSpace(form.Name) == "" {
-			return web.Invalid("name", "Pilih pasien lama atau isi nama pasien baru.")
+		if _, err := actions.QueueVisit(r, clinicID, patient.ID, form.DoctorID, visitDate, form.Notes, user.ID); err != nil {
+			return web.Fail(err)
 		}
+		inertia.Flash(r, "status", "Pasien berhasil didaftarkan ke antrian.")
+		return web.Back()
+	}
+
+	if strings.TrimSpace(form.Name) == "" {
+		return web.Invalid("name", "Pilih pasien lama atau isi nama pasien baru.")
 	}
 
 	var birthDate *time.Time
-	if raw := strings.TrimSpace(form.BirthDate); raw != "" && patientID == 0 {
+	if raw := strings.TrimSpace(form.BirthDate); raw != "" {
 		parsed, err := time.Parse("2006-01-02", raw)
 		if err != nil {
 			return web.Invalid("birth_date", "Format tanggal lahir tidak valid (YYYY-MM-DD).")
@@ -202,63 +231,29 @@ func Store(r *web.Request) *web.Response {
 		birthDate = &parsed
 	}
 
-	err = db.Transaction(r, func(ctx context.Context) error {
-		if patientID == 0 {
-			mr := fmt.Sprintf("RM-%s-%s", date.Now(ctx).Format("20060102"), strings.ToUpper(str.Random(4)))
-			patient := models.Patient{
-				ClinicID:  *user.CurrentClinicID,
-				MR:        mr,
-				Name:      strings.TrimSpace(form.Name),
-				NIK:       optVisitStr(form.NIK),
-				BirthDate: birthDate,
-				Gender:    optVisitStr(form.Gender),
-				Phone:     optVisitStr(form.Phone),
-				Address:   optVisitStr(form.Address),
-				CreatedBy: &user.ID,
-			}
-			if err := model.Create(ctx, &patient); err != nil {
-				return err
-			}
-			patientID = patient.ID
-		}
-
-		count, err := model.Query[models.Visit]().
-			Where("clinic_id", "=", *user.CurrentClinicID).
-			Where("visit_date", "=", visitDate.Format("2006-01-02")).
-			Count(ctx)
-		if err != nil {
-			return err
-		}
-
-		now := date.Now(ctx)
-		visit := models.Visit{
-			ClinicID:    *user.CurrentClinicID,
-			PatientID:   patientID,
-			DoctorID:    form.DoctorID,
-			QueueNumber: count + 1,
-			VisitDate:   visitDate,
-			CheckedInAt: &now,
-			Status:      models.VisitStatusQueued,
-			Notes:       optVisitStr(form.Notes),
-			CreatedBy:   &user.ID,
-		}
-		return model.Create(ctx, &visit)
-	})
-	if err != nil {
+	if _, _, err := actions.RegisterPatient(r, clinicID, actions.PatientRegistration{
+		Name:         form.Name,
+		NIK:          form.NIK,
+		BirthDate:    birthDate,
+		Gender:       form.Gender,
+		Phone:        form.Phone,
+		Address:      form.Address,
+		Email:        form.Email,
+		Occupation:   form.Occupation,
+		GuardianName: form.GuardianName,
+		Allergies:    form.Allergies,
+		AddToQueue:   true,
+		DoctorID:     form.DoctorID,
+		VisitDate:    visitDate,
+		Notes:        form.Notes,
+		CreatedBy:    user.ID,
+	}); err != nil {
 		return web.Fail(err)
 	}
 
 	inertia.Flash(r, "status", "Pasien berhasil didaftarkan ke antrian.")
 
 	return web.Back()
-}
-
-func optVisitStr(s string) *string {
-	t := strings.TrimSpace(s)
-	if t == "" {
-		return nil
-	}
-	return &t
 }
 
 func Destroy(r *web.Request) *web.Response {
@@ -268,6 +263,10 @@ func Destroy(r *web.Request) *web.Response {
 	}
 	if err := auth.Authorize(r, policies.DeleteVisit(&visit)); err != nil {
 		return web.Fail(err)
+	}
+	if visit.Status != models.VisitStatusQueued {
+		inertia.Flash(r, "status", "Antrian yang sudah diproses tidak dapat dihapus.")
+		return web.Back()
 	}
 
 	if err := model.Delete(r, &visit); err != nil {

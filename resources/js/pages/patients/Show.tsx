@@ -31,14 +31,23 @@ export default function PatientsShow({ patient, schedules }: PatientsShowProps) 
         <AppLayout
             title={patient.name}
             breadcrumbs={[
-                { title: 'Beranda', href: '/dashboard' },
                 { title: 'Pasien', href: '/patients' },
                 { title: patient.name },
             ]}
         >
             <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
-                    <div>
+                    <div className="flex items-center gap-3">
+                        {patient.photo_path &&
+                            (patient.photo_path.startsWith('/storage/') ||
+                                patient.photo_path.startsWith('http')) && (
+                                <img
+                                    src={patient.photo_path}
+                                    alt={patient.name}
+                                    className="size-14 rounded-full border object-cover"
+                                />
+                            )}
+                        <div>
                         <div className="flex items-center gap-2">
                             <h1 className="text-2xl font-semibold tracking-tight">{patient.name}</h1>
                             <Badge variant="secondary" className="font-mono">
@@ -49,8 +58,18 @@ export default function PatientsShow({ patient, schedules }: PatientsShowProps) 
                             {patient.gender ?? 'Jenis kelamin belum diisi'} &middot;{' '}
                             {patient.phone ?? 'Tanpa nomor telepon'}
                         </p>
+                        </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            nativeButton={false}
+                            render={<Link href={`/patients/${patient.id}/resume`} />}
+                        >
+                            <Printer />
+                            Resume Medis
+                        </Button>
                         <Button
                             variant="outline"
                             size="sm"
@@ -118,6 +137,10 @@ export default function PatientsShow({ patient, schedules }: PatientsShowProps) 
                             <div>
                                 <p className="text-muted-foreground">Pekerjaan</p>
                                 <p className="font-medium">{patient.occupation || '-'}</p>
+                            </div>
+                            <div>
+                                <p className="text-muted-foreground">Email</p>
+                                <p className="font-medium">{patient.email || '-'}</p>
                             </div>
                             <div>
                                 <p className="text-muted-foreground">Penanggung Jawab</p>

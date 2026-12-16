@@ -34,7 +34,7 @@ export default function PatientsIndex({ patients, total, filters }: PatientsInde
     return (
         <AppLayout
             title="Pasien"
-            breadcrumbs={[{ title: 'Beranda', href: '/dashboard' }, { title: 'Pasien' }]}
+            breadcrumbs={[{ title: 'Pasien' }]}
         >
             <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">

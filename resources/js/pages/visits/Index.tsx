@@ -32,6 +32,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { RegisterNewPatientSheet } from '@/components/visits/register-new-patient-sheet';
 import { RegisterVisitSheet } from '@/components/visits/register-visit-sheet';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { ClinicMember, Patient, Visit } from '@/types';
@@ -86,6 +87,7 @@ export default function VisitsIndex({
     filters,
 }: VisitsIndexProps) {
     const [registerSheetOpen, setRegisterSheetOpen] = useState(false);
+    const [newPatientSheetOpen, setNewPatientSheetOpen] = useState(false);
     const [searchText, setSearchText] = useState(filters.q ?? '');
     const isFirstRender = useRef(true);
 
@@ -117,26 +119,46 @@ export default function VisitsIndex({
         text: tab.label,
     }));
 
+    const stageTitles: Record<string, string> = {
+        queued: 'Pendaftaran',
+        all: 'Pendaftaran',
+        examining: 'Pemeriksaan',
+        pharmacy: 'Farmasi',
+        billing: 'Kasir',
+        completed: 'Pasien Selesai',
+    };
+    const stageTitle = stageTitles[filters.stage] ?? 'Pendaftaran';
+
     return (
         <AppLayout
-            title="Pendaftaran & Antrian"
-            breadcrumbs={[{ title: 'Beranda', href: '/dashboard' }, { title: 'Antrian' }]}
+            title={stageTitle}
+            breadcrumbs={[{ title: stageTitle }]}
         >
             <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <h1 className="text-2xl font-semibold tracking-tight">
-                            Pendaftaran &amp; Antrian
+                            {stageTitle}
                         </h1>
                         <p className="text-sm text-muted-foreground">
                             Alur pelayanan pasien: Antri &rarr; Diperiksa &rarr; Farmasi &rarr;
                             Kasir &rarr; Selesai.
                         </p>
                     </div>
-                    <Button type="button" onClick={() => setRegisterSheetOpen(true)}>
-                        <Plus className="mr-1 size-4" />
-                        Tambah Pasien
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setRegisterSheetOpen(true)}
+                        >
+                            <Plus className="mr-1 size-4" />
+                            Pasien Lama
+                        </Button>
+                        <Button type="button" onClick={() => setNewPatientSheetOpen(true)}>
+                            <Plus className="mr-1 size-4" />
+                            Pasien Baru
+                        </Button>
+                    </div>
                 </div>
 
                 <Card>
@@ -278,11 +300,28 @@ export default function VisitsIndex({
                                                                 Proses RM
                                                             </Button>
                                                         )}
+                                                        {visit.status === 'pharmacy' && (
+                                                            <Button
+                                                                size="xs"
+                                                                nativeButton={false}
+                                                                render={
+                                                                    <Link
+                                                                        href={`/visits/${visit.id}/prescription`}
+                                                                    />
+                                                                }
+                                                            >
+                                                                Resep
+                                                            </Button>
+                                                        )}
                                                         {visit.status === 'billing' && (
                                                             <Button
                                                                 size="xs"
                                                                 nativeButton={false}
-                                                                render={<Link href="/invoices/create" />}
+                                                                render={
+                                                                    <Link
+                                                                        href={`/invoices/create?visit_id=${visit.id}`}
+                                                                    />
+                                                                }
                                                             >
                                                                 Bayar / Invoice
                                                             </Button>
@@ -334,6 +373,11 @@ export default function VisitsIndex({
                 open={registerSheetOpen}
                 onOpenChange={setRegisterSheetOpen}
                 patients={patients}
+                doctors={members}
+            />
+            <RegisterNewPatientSheet
+                open={newPatientSheetOpen}
+                onOpenChange={setNewPatientSheetOpen}
                 doctors={members}
             />
         </AppLayout>

@@ -1,8 +1,9 @@
-import { Link, useForm } from '@inertiajs/react';
-import { Trash2 } from 'lucide-react';
+import { Link, router, useForm } from '@inertiajs/react';
+import { Plus, Trash2 } from 'lucide-react';
 import { useMemo } from 'react';
 
 import { FormField } from '@/components/common/form-field';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -14,171 +15,146 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
-import type { Medication, Patient, Procedure, Visit } from '@/types';
+import type { MedicalRecord, Medication, Patient, Procedure, Visit } from '@/types';
+
+interface BillLine {
+    item_type: string;
+    item_id: number | null;
+    name: string;
+    quantity: number;
+    unit_price: number;
+    total_price: number;
+    is_compound: boolean;
+}
+
+interface VisitBill {
+    visit: Visit;
+    patient: Patient | null;
+    record: MedicalRecord | null;
+    lines: BillLine[];
+    subtotal: number;
+}
 
 interface CreateInvoiceProps {
     patients: Patient[];
     procedures: Procedure[];
     medications: Medication[];
     visits: Visit[];
-}
-
-interface DraftItem {
-    item_type: 'procedure' | 'medication';
-    item_id: number | null;
-    name: string;
-    quantity: number;
-    unit_price: number;
+    selectedVisit?: Visit | null;
+    bill?: VisitBill | null;
 }
 
 export default function InvoicesCreate({
-    patients,
     procedures,
-    medications,
     visits,
+    selectedVisit = null,
+    bill = null,
 }: CreateInvoiceProps) {
-    const { data, setData, post, processing, errors } = useForm({
-        visit_id: null as number | null,
-        patient_id: visits[0]?.patient_id ?? patients[0]?.id ?? 0,
+    const { data, setData, post, processing, errors, transform } = useForm({
+        visit_id: selectedVisit?.id ?? null,
+        patient_id: selectedVisit?.patient_id ?? 0,
         discount: 0,
-        paid_amount: 0,
-        items: [] as DraftItem[],
+        paid_amount: '',
+        extra_procedure_ids: [] as number[],
     });
 
     const visitItems = [
-        { value: '', label: '-- Pilih Antrian (Opsional) --' },
+        { value: '', label: '-- Pilih Antrian Kasir --' },
         ...visits.map((v) => ({
             value: String(v.id),
-            label: `#${v.queue_number} - ${v.patient?.name ?? ''}`,
-        })),
-    ];
-    const patientItems = [
-        { value: '0', label: '-- Pilih Pasien --' },
-        ...patients.map((p) => ({ value: String(p.id), label: `${p.mr} - ${p.name}` })),
-    ];
-    const procedureItems = [
-        { value: '', label: '-- Pilih Tindakan --' },
-        ...procedures.map((p) => ({
-            value: String(p.id),
-            label: `${p.name} (Rp ${(p.doctor_fee + p.assistant_fee).toLocaleString('id-ID')})`,
-        })),
-    ];
-    const medicationItems = [
-        { value: '', label: '-- Pilih Obat --' },
-        ...medications.map((m) => ({
-            value: String(m.id),
-            label: `${m.brand_name} (Rp ${m.sell_price.toLocaleString('id-ID')})`,
+            label: `#${v.queue_number} - ${v.patient?.mr ?? ''} - ${v.patient?.name ?? ''}`,
         })),
     ];
 
-    const subtotal = useMemo(
-        () => data.items.reduce((acc, it) => acc + it.quantity * it.unit_price, 0),
-        [data.items],
+    const availableProcedureItems = useMemo(
+        () => [
+            { value: '', label: '-- Tambah Tindakan --' },
+            ...procedures
+                .filter((p) => !data.extra_procedure_ids.includes(p.id))
+                .map((p) => ({
+                    value: String(p.id),
+                    label: `${p.name} (Rp ${(p.doctor_fee + p.assistant_fee).toLocaleString('id-ID')})`,
+                })),
+        ],
+        [procedures, data.extra_procedure_ids],
     );
+
+    const extraSubtotal = data.extra_procedure_ids.reduce((acc, id) => {
+        const proc = procedures.find((p) => p.id === id);
+        return acc + (proc ? proc.doctor_fee + proc.assistant_fee : 0);
+    }, 0);
+    const subtotal = (bill?.subtotal ?? 0) + extraSubtotal;
     const total = Math.max(0, subtotal - Number(data.discount || 0));
-    const change = Math.max(0, Number(data.paid_amount || 0) - total);
+    const paid = Number(data.paid_amount || 0);
+    const change = paid - total;
 
     function addProcedure(id: string) {
-        const proc = procedures.find((p) => String(p.id) === id);
-        if (!proc) return;
-        setData('items', [
-            ...data.items,
-            {
-                item_type: 'procedure',
-                item_id: proc.id,
-                name: proc.name,
-                quantity: 1,
-                unit_price: proc.doctor_fee + proc.assistant_fee,
-            },
-        ]);
+        if (!id) return;
+        const numeric = Number(id);
+        if (!Number.isFinite(numeric)) return;
+        setData('extra_procedure_ids', [...data.extra_procedure_ids, numeric]);
     }
 
-    function addMedication(id: string) {
-        const med = medications.find((m) => String(m.id) === id);
-        if (!med) return;
-        setData('items', [
-            ...data.items,
-            {
-                item_type: 'medication',
-                item_id: med.id,
-                name: med.brand_name,
-                quantity: 1,
-                unit_price: med.sell_price,
-            },
-        ]);
-    }
-
-    function removeItem(idx: number) {
+    function removeProcedure(id: number) {
         setData(
-            'items',
-            data.items.filter((_, i) => i !== idx),
+            'extra_procedure_ids',
+            data.extra_procedure_ids.filter((v) => v !== id),
         );
     }
 
     function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
-        post('/invoices');
+        if (!selectedVisit) return;
+        transform((form) => ({
+            visit_id: form.visit_id,
+            patient_id: form.patient_id,
+            discount: Number(form.discount || 0),
+            paid_amount: Number(form.paid_amount || 0),
+            extra_procedure_ids: form.extra_procedure_ids,
+            items: [],
+        }));
+        post('/invoices', { preserveScroll: true });
     }
 
     return (
         <AppLayout
             title="Buat Pembayaran"
             breadcrumbs={[
-                { title: 'Beranda', href: '/dashboard' },
-                { title: 'Kasir', href: '/invoices' },
+                { title: 'Invoice', href: '/invoices' },
                 { title: 'Buat Pembayaran' },
             ]}
         >
             <form onSubmit={handleSubmit} className="max-w-4xl space-y-6">
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base">Data Tagihan</CardTitle>
+                        <CardTitle className="text-base">Antrian Kasir</CardTitle>
                     </CardHeader>
-                    <CardContent className="grid gap-4 sm:grid-cols-2">
-                        {visits.length > 0 && (
-                            <FormField label="Dari Antrian Kasir" htmlFor="visit_id">
-                                <Select
-                                    items={visitItems}
-                                    value={data.visit_id ? String(data.visit_id) : ''}
-                                    onValueChange={(val) => {
-                                        const v = visits.find((item) => String(item.id) === val);
-                                        setData((prev) => ({
-                                            ...prev,
-                                            visit_id: v ? v.id : null,
-                                            patient_id: v ? v.patient_id : prev.patient_id,
-                                        }));
-                                    }}
-                                >
-                                    <SelectTrigger id="visit_id" className="w-full">
-                                        <SelectValue placeholder="-- Pilih Antrian (Opsional) --" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectGroup>
-                                            {visitItems.map((item) => (
-                                                <SelectItem key={item.value} value={item.value}>
-                                                    {item.label}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectGroup>
-                                    </SelectContent>
-                                </Select>
-                            </FormField>
-                        )}
-
-                        <FormField label="Pasien" htmlFor="patient_id" error={errors.patient_id}>
+                    <CardContent className="space-y-4">
+                        <FormField label="Pilih Pasien Antri Bayar" htmlFor="visit_id">
                             <Select
-                                items={patientItems}
-                                value={String(data.patient_id)}
-                                onValueChange={(val) => setData('patient_id', Number(val ?? 0))}
-                                required
+                                items={visitItems}
+                                value={selectedVisit ? String(selectedVisit.id) : ''}
+                                onValueChange={(val) => {
+                                    if (val) {
+                                        router.get('/invoices/create', { visit_id: val });
+                                    }
+                                }}
                             >
-                                <SelectTrigger id="patient_id" className="w-full">
-                                    <SelectValue placeholder="-- Pilih Pasien --" />
+                                <SelectTrigger id="visit_id" className="w-full max-w-xl">
+                                    <SelectValue placeholder="-- Pilih Antrian Kasir --" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectGroup>
-                                        {patientItems.map((item) => (
+                                        {visitItems.map((item) => (
                                             <SelectItem key={item.value} value={item.value}>
                                                 {item.label}
                                             </SelectItem>
@@ -187,174 +163,244 @@ export default function InvoicesCreate({
                                 </SelectContent>
                             </Select>
                         </FormField>
-                    </CardContent>
-                </Card>
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-base">Rincian Tindakan &amp; Obat</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <FormField label="Tambah Tindakan" htmlFor="add_proc">
-                                <Select
-                                    items={procedureItems}
-                                    value=""
-                                    onValueChange={(val) => {
-                                        if (val) addProcedure(val);
-                                    }}
-                                >
-                                    <SelectTrigger id="add_proc" className="w-full">
-                                        <SelectValue placeholder="-- Pilih Tindakan --" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectGroup>
-                                            {procedureItems.map((item) => (
-                                                <SelectItem key={item.value} value={item.value}>
-                                                    {item.label}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectGroup>
-                                    </SelectContent>
-                                </Select>
-                            </FormField>
-
-                            <FormField label="Tambah Obat" htmlFor="add_med">
-                                <Select
-                                    items={medicationItems}
-                                    value=""
-                                    onValueChange={(val) => {
-                                        if (val) addMedication(val);
-                                    }}
-                                >
-                                    <SelectTrigger id="add_med" className="w-full">
-                                        <SelectValue placeholder="-- Pilih Obat --" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectGroup>
-                                            {medicationItems.map((item) => (
-                                                <SelectItem key={item.value} value={item.value}>
-                                                    {item.label}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectGroup>
-                                    </SelectContent>
-                                </Select>
-                            </FormField>
-                        </div>
-
-                        {data.items.length === 0 ? (
+                        {!selectedVisit && (
                             <p className="text-sm text-muted-foreground">
-                                Belum ada item ditambahkan.
+                                {visits.length === 0
+                                    ? 'Tidak ada pasien dengan status antri bayar saat ini.'
+                                    : 'Pilih antrian pasien untuk menampilkan rincian tagihan dari rekam medis.'}
                             </p>
-                        ) : (
-                            <div className="space-y-2">
-                                {data.items.map((item, idx) => (
-                                    <div
-                                        key={`${item.item_type}-${idx}`}
-                                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"
-                                    >
-                                        <div>
-                                            <p className="font-medium">{item.name}</p>
-                                            <p className="text-xs text-muted-foreground">
-                                                Rp {item.unit_price.toLocaleString('id-ID')} &times;{' '}
-                                                {item.quantity}
-                                            </p>
-                                        </div>
-                                        <div className="flex items-center gap-3">
-                                            <Input
-                                                type="number"
-                                                min={1}
-                                                className="w-20"
-                                                value={item.quantity}
-                                                onChange={(e) => {
-                                                    const qty = Math.max(
-                                                        1,
-                                                        Number(e.target.value) || 1,
-                                                    );
-                                                    const next = [...data.items];
-                                                    next[idx] = { ...item, quantity: qty };
-                                                    setData('items', next);
-                                                }}
-                                            />
-                                            <span className="w-28 text-right font-semibold">
-                                                Rp{' '}
-                                                {(item.quantity * item.unit_price).toLocaleString(
-                                                    'id-ID',
-                                                )}
-                                            </span>
-                                            <Button
-                                                type="button"
-                                                size="icon-xs"
-                                                variant="ghost"
-                                                onClick={() => removeItem(idx)}
-                                            >
-                                                <Trash2 className="size-4 text-destructive" />
-                                            </Button>
-                                        </div>
-                                    </div>
-                                ))}
+                        )}
+
+                        {selectedVisit && bill && (
+                            <div className="grid gap-2 rounded-lg border p-3 text-sm sm:grid-cols-2">
+                                <p>
+                                    <span className="text-muted-foreground">No. RM: </span>
+                                    <span className="font-mono">
+                                        {bill.patient?.mr ?? selectedVisit.patient?.mr ?? '-'}
+                                    </span>
+                                </p>
+                                <p>
+                                    <span className="text-muted-foreground">Nama: </span>
+                                    {bill.patient?.name ?? selectedVisit.patient?.name ?? '-'}
+                                </p>
+                                <p>
+                                    <span className="text-muted-foreground">Alamat: </span>
+                                    {bill.patient?.address ?? '-'}
+                                </p>
+                                <p>
+                                    <span className="text-muted-foreground">Jenis Kelamin: </span>
+                                    {bill.patient?.gender ?? '-'}
+                                </p>
                             </div>
                         )}
-                        {errors.items && <p className="text-sm text-destructive">{errors.items}</p>}
-
-                        <div className="grid gap-4 border-t pt-4 sm:grid-cols-4">
-                            <div>
-                                <p className="text-xs text-muted-foreground">Subtotal</p>
-                                <p className="text-lg font-semibold">
-                                    Rp {subtotal.toLocaleString('id-ID')}
-                                </p>
-                            </div>
-                            <FormField label="Diskon (Rp)" htmlFor="discount">
-                                <Input
-                                    id="discount"
-                                    type="number"
-                                    min={0}
-                                    value={data.discount}
-                                    onChange={(e) => setData('discount', Number(e.target.value) || 0)}
-                                />
-                            </FormField>
-                            <FormField
-                                label="Jumlah Bayar (Rp)"
-                                htmlFor="paid_amount"
-                                error={errors.paid_amount}
-                            >
-                                <Input
-                                    id="paid_amount"
-                                    type="number"
-                                    min={0}
-                                    value={data.paid_amount}
-                                    onChange={(e) =>
-                                        setData('paid_amount', Number(e.target.value) || 0)
-                                    }
-                                    required
-                                />
-                            </FormField>
-                            <div>
-                                <p className="text-xs text-muted-foreground">Total / Kembali</p>
-                                <p className="text-base font-semibold">
-                                    Rp {total.toLocaleString('id-ID')}
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                    Kembali: Rp {change.toLocaleString('id-ID')}
-                                </p>
-                            </div>
-                        </div>
                     </CardContent>
                 </Card>
 
-                <div className="flex gap-2">
-                    <Button type="submit" disabled={processing}>
-                        {processing ? 'Memproses...' : 'Simpan & Cetak Struk'}
-                    </Button>
-                    <Button
-                        variant="outline"
-                        nativeButton={false}
-                        render={<Link href="/invoices" />}
-                    >
-                        Batal
-                    </Button>
-                </div>
+                {selectedVisit && bill && (
+                    <>
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="text-base">
+                                    Rincian Tindakan &amp; Obat dari Rekam Medis
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Jenis</TableHead>
+                                            <TableHead>Nama</TableHead>
+                                            <TableHead className="w-24 text-right">Jumlah</TableHead>
+                                            <TableHead className="w-32 text-right">Harga</TableHead>
+                                            <TableHead className="w-36 text-right">Total</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {bill.lines.length === 0 ? (
+                                            <TableRow>
+                                                <TableCell
+                                                    colSpan={5}
+                                                    className="text-center text-muted-foreground"
+                                                >
+                                                    Tidak ada tindakan/obat pada rekam medis kunjungan
+                                                    ini.
+                                                </TableCell>
+                                            </TableRow>
+                                        ) : (
+                                            bill.lines.map((line, index) => (
+                                                <TableRow key={`${line.item_type}-${line.item_id}-${index}`}>
+                                                    <TableCell>
+                                                        {line.item_type === 'procedure'
+                                                            ? 'Tindakan'
+                                                            : line.is_compound
+                                                              ? 'Obat Racik'
+                                                              : 'Obat'}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {line.name}
+                                                        {line.is_compound && (
+                                                            <Badge variant="outline" className="ml-2">
+                                                                Racik
+                                                            </Badge>
+                                                        )}
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        {line.quantity}
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        Rp {line.unit_price.toLocaleString('id-ID')}
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        Rp {line.total_price.toLocaleString('id-ID')}
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))
+                                        )}
+                                    </TableBody>
+                                </Table>
+                            </CardContent>
+                        </Card>
+
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="text-base">Tambahan Tindakan</CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-3">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <div className="w-full max-w-md">
+                                        <Select
+                                            items={availableProcedureItems}
+                                            value=""
+                                            onValueChange={(val) => addProcedure(val ?? '')}
+                                        >
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Tambah Tindakan" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectGroup>
+                                                    {availableProcedureItems.map((item) => (
+                                                        <SelectItem key={item.value} value={item.value}>
+                                                            {item.label}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectGroup>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </div>
+                                {data.extra_procedure_ids.length > 0 && (
+                                    <div className="space-y-2">
+                                        {data.extra_procedure_ids.map((id) => {
+                                            const proc = procedures.find((p) => p.id === id);
+                                            if (!proc) return null;
+                                            return (
+                                                <div
+                                                    key={id}
+                                                    className="flex items-center justify-between rounded-lg border p-2 text-sm"
+                                                >
+                                                    <span className="flex items-center gap-2">
+                                                        <Plus className="size-3.5 text-muted-foreground" />
+                                                        {proc.name}
+                                                    </span>
+                                                    <span className="flex items-center gap-3">
+                                                        <span>
+                                                            Rp{' '}
+                                                            {(
+                                                                proc.doctor_fee + proc.assistant_fee
+                                                            ).toLocaleString('id-ID')}
+                                                        </span>
+                                                        <Button
+                                                            type="button"
+                                                            size="icon-xs"
+                                                            variant="ghost"
+                                                            onClick={() => removeProcedure(id)}
+                                                        >
+                                                            <Trash2 className="size-3.5 text-destructive" />
+                                                        </Button>
+                                                    </span>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="text-base">Pembayaran</CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="space-y-2 text-sm">
+                                    <div className="flex justify-between">
+                                        <span>Subtotal</span>
+                                        <span>Rp {subtotal.toLocaleString('id-ID')}</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span>Diskon</span>
+                                        <span>Rp {Number(data.discount || 0).toLocaleString('id-ID')}</span>
+                                    </div>
+                                    <div className="flex justify-between border-t pt-2 text-base font-semibold">
+                                        <span>Total</span>
+                                        <span>Rp {total.toLocaleString('id-ID')}</span>
+                                    </div>
+                                </div>
+
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <FormField label="Diskon (Rp)" htmlFor="discount" error={errors.discount}>
+                                        <Input
+                                            id="discount"
+                                            type="number"
+                                            min="0"
+                                            value={data.discount}
+                                            onChange={(e) => setData('discount', Number(e.target.value || 0))}
+                                        />
+                                    </FormField>
+                                    <FormField label="Bayar (Rp)" htmlFor="paid_amount" error={errors.paid_amount}>
+                                        <Input
+                                            id="paid_amount"
+                                            type="number"
+                                            min="0"
+                                            value={data.paid_amount}
+                                            onChange={(e) => setData('paid_amount', e.target.value)}
+                                            required
+                                        />
+                                    </FormField>
+                                </div>
+
+                                <div className="flex justify-between text-sm">
+                                    <span>Kembali</span>
+                                    <span
+                                        className={
+                                            change < 0 ? 'font-medium text-destructive' : 'font-medium'
+                                        }
+                                    >
+                                        Rp {change.toLocaleString('id-ID')}
+                                    </span>
+                                </div>
+
+                                {errors.visit_id && (
+                                    <p className="text-sm text-destructive">{errors.visit_id}</p>
+                                )}
+
+                                <div className="flex gap-2">
+                                    <Button type="submit" disabled={processing || data.paid_amount === ''}>
+                                        {processing ? 'Menyimpan...' : 'Bayar'}
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        nativeButton={false}
+                                        render={<Link href="/invoices" />}
+                                    >
+                                        Batal
+                                    </Button>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </>
+                )}
             </form>
         </AppLayout>
     );

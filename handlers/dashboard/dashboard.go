@@ -11,7 +11,9 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
+	"app/policies"
 )
 
 type QueueRow struct {
@@ -65,6 +67,7 @@ func Show(r *web.Request) *web.Response {
 	var (
 		remainingRM       int64
 		isRMFull          bool
+		isObgyn           bool
 		completeProfile   bool
 		stats             DashboardStats
 		examQueue         = []QueueRow{}
@@ -99,21 +102,32 @@ func Show(r *web.Request) *web.Response {
 		todayStart := today + " 00:00:00"
 		monthStart := now.Format("2006-01") + "-01 00:00:00"
 		ninetyDaysAgo := now.AddDate(0, 0, -90).Format("2006-01-02")
-		sevenDaysLater := now.AddDate(0, 0, 7).Format("2006-01-02")
-
-		clinic, err := model.Find[models.Clinic](r, clinicID)
+		quota, err := actions.ClinicRMQuota(r, clinicID)
 		if err == nil {
-			remainingRM = clinic.MaxRM
-			isRMFull = clinic.MaxRM <= 0
+			remainingRM = quota.Remaining
+			isRMFull = quota.Full
 		} else if !errors.Is(err, sql.ErrNoRows) {
 			return web.Fail(err)
 		}
 
+		doctorOnly, err := policies.IsDoctorOnly(r, user)
+		if err != nil {
+			return web.Fail(err)
+		}
+
+		if specialty, specErr := actions.SpecialtyForUser(r, user.ID); specErr == nil {
+			isObgyn = specialty == models.SpecialtyObgyn
+		}
+
 		// 1. Queues
-		examVisits, err := model.Query[models.Visit]().
+		examQuery := model.Query[models.Visit]().
 			Where("clinic_id", "=", clinicID).
 			Where("visit_date", "=", today).
-			WhereIn("status", []any{models.VisitStatusQueued, models.VisitStatusExamining}).
+			WhereIn("status", []any{models.VisitStatusQueued, models.VisitStatusExamining})
+		if doctorOnly {
+			examQuery = examQuery.Where("doctor_id", "=", user.ID)
+		}
+		examVisits, err := examQuery.
 			With("patient", "doctor").
 			OrderBy("queue_number").
 			Get(r)
@@ -125,9 +139,13 @@ func Show(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 
-		pharmacyVisits, err := model.Query[models.Visit]().
+		pharmacyQuery := model.Query[models.Visit]().
 			Where("clinic_id", "=", clinicID).
-			Where("status", "=", models.VisitStatusPharmacy).
+			Where("status", "=", models.VisitStatusPharmacy)
+		if doctorOnly {
+			pharmacyQuery = pharmacyQuery.Where("doctor_id", "=", user.ID)
+		}
+		pharmacyVisits, err := pharmacyQuery.
 			With("patient", "doctor").
 			OrderBy("queue_number").
 			Get(r)
@@ -139,9 +157,13 @@ func Show(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 
-		billingVisits, err := model.Query[models.Visit]().
+		billingQuery := model.Query[models.Visit]().
 			Where("clinic_id", "=", clinicID).
-			Where("status", "=", models.VisitStatusBilling).
+			Where("status", "=", models.VisitStatusBilling)
+		if doctorOnly {
+			billingQuery = billingQuery.Where("doctor_id", "=", user.ID)
+		}
+		billingVisits, err := billingQuery.
 			With("patient", "doctor").
 			OrderBy("queue_number").
 			Get(r)
@@ -153,9 +175,13 @@ func Show(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 
-		completedVisits, err := model.Query[models.Visit]().
+		completedQuery := model.Query[models.Visit]().
 			Where("clinic_id", "=", clinicID).
-			Where("status", "=", models.VisitStatusCompleted).
+			Where("status", "=", models.VisitStatusCompleted)
+		if doctorOnly {
+			completedQuery = completedQuery.Where("doctor_id", "=", user.ID)
+		}
+		completedVisits, err := completedQuery.
 			With("patient", "doctor").
 			OrderByDesc("completed_at").
 			OrderByDesc("id").
@@ -346,15 +372,16 @@ func Show(r *web.Request) *web.Response {
 			})
 		}
 
-		// 6. Upcoming Schedules (Reminder)
+		// 6. Due Reminders for the signed-in user (legacy notif canvas)
 		upcomingSchedules, err = model.Query[models.PatientSchedule]().
 			Where("clinic_id", "=", clinicID).
-			Where("status", "=", "scheduled").
-			Where("next_visit", ">=", today).
-			Where("next_visit", "<=", sevenDaysLater).
+			Where("created_by", "=", user.ID).
+			Where("status", "=", models.ScheduleStatusScheduled).
+			Where("next_visit", "<=", today).
 			With("patient").
 			OrderBy("next_visit").
-			Limit(5).
+			OrderBy("id").
+			Limit(20).
 			Get(r)
 		if err != nil {
 			return web.Fail(err)
@@ -383,6 +410,7 @@ func Show(r *web.Request) *web.Response {
 	return inertia.Render("Dashboard", inertia.Props{
 		"remainingRM":       remainingRM,
 		"isRMFull":          isRMFull,
+		"isObgyn":           isObgyn,
 		"completeProfile":   completeProfile,
 		"stats":             stats,
 		"examQueue":         examQueue,

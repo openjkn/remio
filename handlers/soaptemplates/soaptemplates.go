@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -14,6 +15,10 @@ import (
 	"app/models"
 	"app/policies"
 )
+
+type Filter struct {
+	Q string `json:"q"`
+}
 
 type StoreTemplate struct {
 	Name       string `json:"name"`
@@ -35,16 +40,35 @@ func Index(r *web.Request) *web.Response {
 		return web.RedirectRoute("clinics.index")
 	}
 
-	templates, err := model.Query[models.SoapTemplate]().
-		Where("clinic_id", "=", *user.CurrentClinicID).
-		OrderByDesc("id").
-		Get(r)
+	filters, err := r.Query[Filter]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	query := model.Query[models.SoapTemplate]().
+		Where("clinic_id", "=", *user.CurrentClinicID)
+	if !user.IsAdmin() {
+		query = query.WhereRaw("(user_id = ? OR user_id IS NULL)", user.ID)
+	}
+	if q := strings.TrimSpace(filters.Q); q != "" {
+		like := "%" + q + "%"
+		query = query.WhereGroup(func(b *model.Builder[models.SoapTemplate]) *model.Builder[models.SoapTemplate] {
+			return b.WhereLike("name", like, false).
+				OrWhereLike("subjective", like, false).
+				OrWhereLike("objective", like, false).
+				OrWhereLike("assessment", like, false).
+				OrWhereLike("plan", like, false)
+		})
+	}
+
+	templates, err := query.OrderByDesc("id").Paginate(r, r.Page(20))
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	return inertia.Render("soap-templates/Index", inertia.Props{
 		"templates": templates,
+		"filters":   filters,
 	})
 }
 
@@ -73,6 +97,35 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	inertia.Flash(r, "status", "Template SOAP berhasil disimpan.")
+
+	return web.Back()
+}
+
+func Update(r *web.Request) *web.Response {
+	tpl, err := model.FromRoute[models.SoapTemplate](r, "template")
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := auth.Authorize(r, policies.ManageSoapTemplate(&tpl)); err != nil {
+		return web.Fail(err)
+	}
+
+	form, err := r.Validate[StoreTemplate]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if err := model.Update(r, &tpl, db.Values{
+		"name":       strings.TrimSpace(form.Name),
+		"subjective": opt(form.Subjective),
+		"objective":  opt(form.Objective),
+		"assessment": opt(form.Assessment),
+		"plan":       opt(form.Plan),
+	}); err != nil {
+		return web.Fail(err)
+	}
+
+	inertia.Flash(r, "status", "Template SOAP berhasil diperbarui.")
 
 	return web.Back()
 }

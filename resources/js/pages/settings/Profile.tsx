@@ -89,11 +89,7 @@ export default function Profile({ doctorProfile, specialists }: ProfileProps) {
         <SettingsLayout
             title="Profil"
             description="Kelola profil dokter dan foto akun Anda."
-            breadcrumbs={[
-                { title: 'Beranda', href: '/dashboard' },
-                { title: 'Pengaturan', href: '/settings/profile' },
-                { title: 'Profil' },
-            ]}
+            breadcrumbs={[{ title: 'Profil' }]}
         >
             <Card>
                 <CardHeader>

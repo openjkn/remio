@@ -7,35 +7,40 @@ import (
 	"time"
 
 	"go.laravel.com/auth"
-	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
-	"go.laravel.com/str"
+	"go.laravel.com/storage"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 	"app/policies"
 )
 
 type PatientFilter struct {
-	Q string `query:"q"`
+	Q string `json:"q"`
 }
 
 type PatientForm struct {
-	MR           string `json:"mr"`
-	Name         string `json:"name"`
-	NIK          string `json:"nik"`
-	BirthDate    string `json:"birth_date"`
-	Gender       string `json:"gender"`
-	Email        string `json:"email" transform:"lowercase"`
-	Phone        string `json:"phone"`
-	Occupation   string `json:"occupation"`
-	GuardianName string `json:"guardian_name"`
-	Address      string `json:"address"`
-	Allergies    string `json:"allergies"`
+	MR           string      `json:"mr"`
+	Name         string      `json:"name"`
+	NIK          string      `json:"nik"`
+	BirthDate    string      `json:"birth_date"`
+	Gender       string      `json:"gender"`
+	Email        string      `json:"email" transform:"lowercase"`
+	Phone        string      `json:"phone"`
+	Occupation   string      `json:"occupation"`
+	GuardianName string      `json:"guardian_name"`
+	Address      string      `json:"address"`
+	Allergies    string      `json:"allergies"`
+	AddToQueue   bool        `json:"add_to_queue"`
+	DoctorID     *int64      `json:"doctor_id"`
+	VisitDate    string      `json:"visit_date"`
+	Notes        string      `json:"notes"`
+	Photo        *web.Upload `json:"photo"`
 }
 
 func (f *PatientForm) Rules() validation.Rules {
@@ -48,6 +53,8 @@ func (f *PatientForm) Rules() validation.Rules {
 		rule.Field(&f.Phone, rule.Max(50)),
 		rule.Field(&f.Occupation, rule.Max(100)),
 		rule.Field(&f.GuardianName, rule.Max(100)),
+		rule.Field(&f.Notes, rule.Max(1000)),
+		rule.Field(&f.Photo, rule.Image, rule.Max(2048)),
 	)
 }
 
@@ -97,7 +104,18 @@ func Create(r *web.Request) *web.Response {
 		return web.RedirectRoute("clinics.index")
 	}
 
-	return inertia.Render("patients/Create")
+	members, err := model.Query[models.ClinicMember]().
+		Where("clinic_id", "=", *user.CurrentClinicID).
+		With("user").
+		OrderBy("id").
+		Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("patients/Create", inertia.Props{
+		"members": members,
+	})
 }
 
 func Store(r *web.Request) *web.Response {
@@ -115,44 +133,74 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Invalid("birth_date", "Format tanggal lahir tidak valid (YYYY-MM-DD).")
 	}
-
-	mr := strings.TrimSpace(form.MR)
-	if mr == "" {
-		mr = fmt.Sprintf("RM-%s-%s", date.Now(r).Format("20060102"), strings.ToUpper(str.Random(4)))
-	}
-
-	exists, err := model.Query[models.Patient]().
-		Where("clinic_id", "=", *user.CurrentClinicID).
-		Where("mr", "=", mr).
-		Exists(r)
+	visitDate, err := parseOptionalDate(form.VisitDate)
 	if err != nil {
-		return web.Fail(err)
-	}
-	if exists {
-		return web.Invalid("mr", "Nomor Rekam Medis sudah digunakan di klinik ini.")
+		return web.Invalid("visit_date", "Format tanggal kunjungan tidak valid (YYYY-MM-DD).")
 	}
 
-	patient := models.Patient{
-		ClinicID:     *user.CurrentClinicID,
-		MR:           mr,
-		Name:         strings.TrimSpace(form.Name),
-		NIK:          optionalString(form.NIK),
-		BirthDate:    birthDate,
-		Gender:       optionalString(form.Gender),
-		Email:        optionalString(form.Email),
-		Address:      optionalString(form.Address),
-		Phone:        optionalString(form.Phone),
-		Occupation:   optionalString(form.Occupation),
-		GuardianName: optionalString(form.GuardianName),
-		Allergies:    optionalString(form.Allergies),
-		CreatedBy:    &user.ID,
+	clinicID := *user.CurrentClinicID
+	mr := strings.TrimSpace(form.MR)
+	if mr != "" {
+		exists, err := model.Query[models.Patient]().
+			Where("clinic_id", "=", clinicID).
+			Where("mr", "=", mr).
+			Exists(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if exists {
+			return web.Invalid("mr", "Nomor Rekam Medis sudah digunakan di klinik ini.")
+		}
 	}
-	if err := model.Create(r, &patient); err != nil {
+
+	if form.AddToQueue && form.DoctorID != nil && *form.DoctorID > 0 {
+		if err := ensureClinicDoctor(r, clinicID, *form.DoctorID); err != nil {
+			return web.Invalid("doctor_id", "Dokter pemeriksa tidak ditemukan di klinik ini.")
+		}
+	}
+
+	photoPath := ""
+	if form.Photo != nil {
+		uploaded, err := storePatientPhoto(r, form.Photo)
+		if err != nil {
+			return web.Invalid("photo", "Gagal mengunggah foto pasien.")
+		}
+		photoPath = uploaded
+	}
+
+	var parsedVisit time.Time
+	if visitDate != nil {
+		parsedVisit = *visitDate
+	}
+
+	patient, visit, err := actions.RegisterPatient(r, clinicID, actions.PatientRegistration{
+		MR:           mr,
+		Name:         form.Name,
+		NIK:          form.NIK,
+		BirthDate:    birthDate,
+		Gender:       form.Gender,
+		Email:        form.Email,
+		Address:      form.Address,
+		Phone:        form.Phone,
+		Occupation:   form.Occupation,
+		GuardianName: form.GuardianName,
+		Allergies:    form.Allergies,
+		PhotoPath:    photoPath,
+		AddToQueue:   form.AddToQueue,
+		DoctorID:     form.DoctorID,
+		VisitDate:    parsedVisit,
+		Notes:        form.Notes,
+		CreatedBy:    user.ID,
+	})
+	if err != nil {
 		return web.Fail(err)
 	}
 
 	inertia.Flash(r, "status", "Data pasien berhasil ditambahkan.")
 
+	if visit != nil {
+		return web.RedirectRoute("visits.index")
+	}
 	return web.RedirectRoute("patients.show", "patient", &patient)
 }
 
@@ -230,7 +278,7 @@ func Update(r *web.Request) *web.Response {
 		}
 	}
 
-	err = model.Update(r, &patient, db.Values{
+	values := db.Values{
 		"mr":            mr,
 		"name":          strings.TrimSpace(form.Name),
 		"nik":           optionalString(form.NIK),
@@ -242,8 +290,16 @@ func Update(r *web.Request) *web.Response {
 		"occupation":    optionalString(form.Occupation),
 		"guardian_name": optionalString(form.GuardianName),
 		"allergies":     optionalString(form.Allergies),
-	})
-	if err != nil {
+	}
+	if form.Photo != nil {
+		uploaded, err := storePatientPhoto(r, form.Photo)
+		if err != nil {
+			return web.Invalid("photo", "Gagal mengunggah foto pasien.")
+		}
+		values["photo_path"] = uploaded
+	}
+
+	if err := model.Update(r, &patient, values); err != nil {
 		return web.Fail(err)
 	}
 
@@ -261,6 +317,17 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	for _, table := range []string{"visits", "medical_records", "invoices"} {
+		exists, err := db.Table(table).Where("patient_id", "=", patient.ID).Exists(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if exists {
+			inertia.Flash(r, "status", "Data pasien tidak dapat dihapus karena sudah memiliki transaksi.")
+			return web.RedirectRoute("patients.index")
+		}
+	}
+
 	if err := model.Delete(r, &patient); err != nil {
 		return web.Fail(err)
 	}
@@ -268,6 +335,32 @@ func Destroy(r *web.Request) *web.Response {
 	inertia.Flash(r, "status", "Data pasien berhasil dihapus.")
 
 	return web.RedirectRoute("patients.index")
+}
+
+func storePatientPhoto(r *web.Request, upload *web.Upload) (string, error) {
+	disk := storage.Use("public")
+	path, err := upload.Store(r, disk, "patients")
+	if err != nil {
+		return "", err
+	}
+	if url, err := disk.URL(r, path); err == nil && url != "" {
+		return url, nil
+	}
+	return "/storage/" + path, nil
+}
+
+func ensureClinicDoctor(r *web.Request, clinicID, doctorID int64) error {
+	exists, err := model.Query[models.ClinicMember]().
+		Where("clinic_id", "=", clinicID).
+		Where("user_id", "=", doctorID).
+		Exists(r)
+	if err != nil {
+		return err
+	}
+	if !exists {
+		return fmt.Errorf("doctor is not a clinic member")
+	}
+	return nil
 }
 
 func parseOptionalDate(raw string) (*time.Time, error) {

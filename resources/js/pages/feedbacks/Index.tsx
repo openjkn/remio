@@ -31,13 +31,13 @@ export default function FeedbacksIndex({
 }) {
     return (
         <AppLayout
-            title="Masukan & Pengumuman"
-            breadcrumbs={[{ title: 'Beranda', href: '/dashboard' }, { title: 'Masukan' }]}
+            title="Feedback"
+            breadcrumbs={[{ title: 'Feedback' }]}
         >
             <div className="space-y-6">
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">
-                        Masukan &amp; Pengumuman
+                        Feedback &amp; Pengumuman
                     </h1>
                     <p className="text-sm text-muted-foreground">
                         Kirim laporan kendala atau permintaan fitur ke tim REMIO.
@@ -124,6 +124,33 @@ export default function FeedbacksIndex({
                                         <p className="mt-0.5">{r.message}</p>
                                     </div>
                                 ))}
+                                <Form
+                                    action={`/feedbacks/${fb.id}/replies`}
+                                    method="post"
+                                    resetOnSuccess
+                                    className="space-y-2 border-t pt-3"
+                                >
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <FormField
+                                                label="Kirim Balasan"
+                                                htmlFor={`reply_${fb.id}`}
+                                                error={errors.message}
+                                            >
+                                                <Textarea
+                                                    id={`reply_${fb.id}`}
+                                                    name="message"
+                                                    rows={2}
+                                                    placeholder="Tulis balasan..."
+                                                    required
+                                                />
+                                            </FormField>
+                                            <Button type="submit" size="sm" disabled={processing}>
+                                                {processing ? 'Mengirim...' : 'Kirim Balasan'}
+                                            </Button>
+                                        </>
+                                    )}
+                                </Form>
                             </CardContent>
                         </Card>
                     ))}

@@ -67,5 +67,6 @@ type DoctorProfile struct {
 	CreatedAt        time.Time  `json:"created_at"`
 	UpdatedAt        time.Time  `json:"updated_at"`
 
+	User       *User       `json:"user,omitzero" model:"belongs_to"`
 	Specialist *Specialist `json:"specialist,omitzero" model:"belongs_to"`
 }

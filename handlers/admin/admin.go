@@ -40,13 +40,15 @@ func (f *StoreAnnouncement) Rules() validation.Rules {
 }
 
 type StoreDiagnosis struct {
-	Code string `json:"code"`
-	Name string `json:"name"`
+	Code     string `json:"code"`
+	RootCode string `json:"root_code"`
+	Name     string `json:"name"`
 }
 
 func (f *StoreDiagnosis) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Code, rule.Required, rule.Max(15), model.Unique[models.Diagnosis]()),
+		rule.Field(&f.RootCode, rule.Max(15)),
 		rule.Field(&f.Name, rule.Required, rule.Max(500)),
 	)
 }
@@ -186,8 +188,9 @@ func CreateDiagnosis(r *web.Request) *web.Response {
 	}
 
 	item := models.Diagnosis{
-		Code: strings.ToUpper(strings.TrimSpace(form.Code)),
-		Name: strings.TrimSpace(form.Name),
+		Code:     strings.ToUpper(strings.TrimSpace(form.Code)),
+		RootCode: cleanOpt(&form.RootCode),
+		Name:     strings.TrimSpace(form.Name),
 	}
 	if err := model.Create(r, &item); err != nil {
 		return web.Fail(err)

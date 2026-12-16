@@ -61,11 +61,7 @@ export default function Clinics({ clinic, canManage }: ClinicsProps) {
         <SettingsLayout
             title="Klinik"
             description="Kelola identitas dan logo klinik yang sedang aktif."
-            breadcrumbs={[
-                { title: 'Beranda', href: '/dashboard' },
-                { title: 'Pengaturan', href: '/settings/profile' },
-                { title: 'Klinik' },
-            ]}
+            breadcrumbs={[{ title: 'Klinik' }]}
         >
             {clinic ? (
                 <Card>

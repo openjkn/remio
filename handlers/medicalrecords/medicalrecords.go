@@ -1,8 +1,9 @@
 package medicalrecords
 
 import (
-	"context"
-	"math"
+	"database/sql"
+	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -15,54 +16,97 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 	"app/policies"
 )
 
 type Filter struct {
-	Q string `query:"q"`
-}
-
-type DiagnosisInput struct {
-	Code string `json:"code"`
-	Name string `json:"name"`
-	Type string `json:"type"`
+	Q    string `json:"q"`
+	Date string `json:"date"`
 }
 
 type MedicalRecordForm struct {
-	VisitID           *int64           `json:"visit_id"`
-	PatientID         int64            `json:"patient_id"`
-	BloodPressure     string           `json:"blood_pressure"`
-	HeartRate         *int             `json:"heart_rate"`
-	RespiratoryRate   *float64         `json:"respiratory_rate"`
-	Temperature       *float64         `json:"temperature"`
-	WeightKg          *float64         `json:"weight_kg"`
-	HeightCm          *int             `json:"height_cm"`
-	ChiefComplaint    string           `json:"chief_complaint"`
-	Anamnesis         string           `json:"anamnesis"`
-	PhysicalExam      string           `json:"physical_exam"`
-	SupportingResults string           `json:"supporting_results"`
-	Assessment        string           `json:"assessment"`
-	Plan              string           `json:"plan"`
-	ProcedureNotes    string           `json:"procedure_notes"`
-	FollowUpAdvice    string           `json:"follow_up_advice"`
-	DrugAllergies     string           `json:"drug_allergies"`
-	SpecialtyType     string           `json:"specialty_type"`
-	SpecialtyData     map[string]any   `json:"specialty_data"`
-	DiagnosisCode     string           `json:"diagnosis_code"`
-	DiagnosisName     string           `json:"diagnosis_name"`
-	NextVisitStatus   string           `json:"next_visit_status"`
-	SaveAsTemplate    bool             `json:"save_as_template"`
-	TemplateName      string           `json:"template_name"`
-	Diagnoses         []DiagnosisInput `json:"diagnoses"`
+	VisitID           *int64                         `json:"visit_id"`
+	PatientID         int64                          `json:"patient_id"`
+	BloodPressure     string                         `json:"blood_pressure"`
+	HeartRate         *int                           `json:"heart_rate"`
+	RespiratoryRate   *float64                       `json:"respiratory_rate"`
+	Temperature       *float64                       `json:"temperature"`
+	WeightKg          *float64                       `json:"weight_kg"`
+	HeightCm          *int                           `json:"height_cm"`
+	ChiefComplaint    string                         `json:"chief_complaint"`
+	Anamnesis         string                         `json:"anamnesis"`
+	PhysicalExam      string                         `json:"physical_exam"`
+	SupportingResults string                         `json:"supporting_results"`
+	Assessment        string                         `json:"assessment"`
+	Plan              string                         `json:"plan"`
+	ProcedureNotes    string                         `json:"procedure_notes"`
+	FollowUpAdvice    string                         `json:"follow_up_advice"`
+	DrugAllergies     string                         `json:"drug_allergies"`
+	Allergies         string                         `json:"allergies"`
+	SpecialtyType     string                         `json:"specialty_type"`
+	SpecialtyData     map[string]any                 `json:"specialty_data"`
+	DiagnosisCode     string                         `json:"diagnosis_code"`
+	DiagnosisName     string                         `json:"diagnosis_name"`
+	Diagnoses         []actions.DiagnosisInput       `json:"diagnoses"`
+	ProcedureIDs      []int64                        `json:"procedure_ids"`
+	Procedures        []actions.ProcedureInput       `json:"procedures"`
+	Medications       []actions.MedicationInput      `json:"medications"`
+	Compounds         []actions.CompoundInput        `json:"compounds"`
+	ChildMedications  []actions.ChildMedicationInput `json:"child_medications"`
+	SaveAsTemplate    bool                           `json:"save_as_template"`
+	TemplateName      string                         `json:"template_name"`
+	Action            string                         `json:"action"`
+	Advance           bool                           `json:"advance"`
+	NextVisitStatus   string                         `json:"next_visit_status"`
+	NextTab           string                         `json:"next_tab"`
 }
 
 func (f *MedicalRecordForm) Rules() validation.Rules {
 	return validation.For(f,
-		rule.Field(&f.PatientID, rule.Required),
 		rule.Field(&f.BloodPressure, rule.Max(50)),
-		rule.Field(&f.DrugAllergies, rule.Max(255)),
+		rule.Field(&f.DrugAllergies, rule.Max(5000)),
+		rule.Field(&f.SpecialtyType, rule.Max(50)),
+		rule.Field(&f.TemplateName, rule.Max(255)),
 	)
+}
+
+func (f *MedicalRecordForm) toActionInput() actions.MedicalRecordInput {
+	return actions.MedicalRecordInput{
+		VisitID:           f.VisitID,
+		PatientID:         f.PatientID,
+		BloodPressure:     f.BloodPressure,
+		HeartRate:         f.HeartRate,
+		RespiratoryRate:   f.RespiratoryRate,
+		Temperature:       f.Temperature,
+		WeightKg:          f.WeightKg,
+		HeightCm:          f.HeightCm,
+		ChiefComplaint:    f.ChiefComplaint,
+		Anamnesis:         f.Anamnesis,
+		PhysicalExam:      f.PhysicalExam,
+		SupportingResults: f.SupportingResults,
+		Assessment:        f.Assessment,
+		Plan:              f.Plan,
+		ProcedureNotes:    f.ProcedureNotes,
+		FollowUpAdvice:    f.FollowUpAdvice,
+		DrugAllergies:     f.DrugAllergies,
+		Allergies:         f.Allergies,
+		SpecialtyData:     f.SpecialtyData,
+		DiagnosisCode:     f.DiagnosisCode,
+		DiagnosisName:     f.DiagnosisName,
+		Diagnoses:         f.Diagnoses,
+		ProcedureIDs:      f.ProcedureIDs,
+		Procedures:        f.Procedures,
+		Medications:       f.Medications,
+		Compounds:         f.Compounds,
+		ChildMedications:  f.ChildMedications,
+		SaveAsTemplate:    f.SaveAsTemplate,
+		TemplateName:      f.TemplateName,
+		Action:            f.Action,
+		Advance:           f.Advance,
+		NextVisitStatus:   f.NextVisitStatus,
+	}
 }
 
 func Index(r *web.Request) *web.Response {
@@ -76,26 +120,42 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	records, err := model.Query[models.MedicalRecord]().
-		Where("clinic_id", "=", *user.CurrentClinicID).
+	query := model.Query[models.MedicalRecord]().
+		Where("clinic_id", "=", *user.CurrentClinicID)
+
+	q := strings.TrimSpace(filters.Q)
+	if q != "" {
+		like := "%" + q + "%"
+		patients, err := model.Query[models.Patient]().
+			Where("clinic_id", "=", *user.CurrentClinicID).
+			WhereGroup(func(b *model.Builder[models.Patient]) *model.Builder[models.Patient] {
+				return b.WhereLike("name", like, false).OrWhereLike("mr", like, false)
+			}).
+			Get(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if len(patients) == 0 {
+			query = query.Where("id", "=", -1)
+		} else {
+			ids := make([]any, 0, len(patients))
+			for _, p := range patients {
+				ids = append(ids, p.ID)
+			}
+			query = query.WhereIn("patient_id", ids)
+		}
+	}
+	if date := strings.TrimSpace(filters.Date); date != "" {
+		query = query.WhereDate("created_at", "=", date)
+	}
+
+	records, err := query.
 		With("patient", "doctor").
 		OrderByDesc("id").
-		Limit(50).
+		Limit(100).
 		Get(r)
 	if err != nil {
 		return web.Fail(err)
-	}
-
-	q := strings.ToLower(strings.TrimSpace(filters.Q))
-	if q != "" {
-		filtered := make([]models.MedicalRecord, 0, len(records))
-		for _, rec := range records {
-			if rec.Patient != nil && (strings.Contains(strings.ToLower(rec.Patient.Name), q) ||
-				strings.Contains(strings.ToLower(rec.Patient.MR), q)) {
-				filtered = append(filtered, rec)
-			}
-		}
-		records = filtered
 	}
 
 	return inertia.Render("medical-records/Index", inertia.Props{
@@ -110,6 +170,14 @@ func Create(r *web.Request) *web.Response {
 		return web.RedirectRoute("clinics.index")
 	}
 
+	quota, err := actions.ClinicRMQuota(r, *user.CurrentClinicID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if quota.Full {
+		return web.Redirect("/medical-records/max-rm")
+	}
+
 	var selectedVisit *models.Visit
 	var selectedPatient *models.Patient
 
@@ -117,11 +185,22 @@ func Create(r *web.Request) *web.Response {
 		if id, err := strconv.ParseInt(rawVisitID, 10, 64); err == nil {
 			visit, err := model.Query[models.Visit]().
 				Where("id", "=", id).
+				Where("clinic_id", "=", *user.CurrentClinicID).
 				With("patient").
 				First(r)
 			if err == nil {
-				if err := auth.Authorize(r, policies.ViewVisit(&visit)); err != nil {
+				if err := auth.Authorize(r, policies.UpdateVisit(&visit)); err != nil {
 					return web.Fail(err)
+				}
+				existing, findErr := model.Query[models.MedicalRecord]().
+					Where("visit_id", "=", visit.ID).
+					Where("clinic_id", "=", *user.CurrentClinicID).
+					First(r)
+				if findErr == nil {
+					return web.Redirect(fmt.Sprintf("/medical-records/%d/edit", existing.ID))
+				}
+				if !errors.Is(findErr, sql.ErrNoRows) {
+					return web.Fail(findErr)
 				}
 				selectedVisit = &visit
 				selectedPatient = visit.Patient
@@ -143,72 +222,14 @@ func Create(r *web.Request) *web.Response {
 		}
 	}
 
-	patients, err := model.Query[models.Patient]().
-		Where("clinic_id", "=", *user.CurrentClinicID).
-		OrderBy("name").
-		Limit(100).
-		Get(r)
+	props, err := formProps(r, user, selectedPatient)
 	if err != nil {
 		return web.Fail(err)
 	}
+	props["visit"] = selectedVisit
+	props["patient"] = selectedPatient
 
-	templates, err := model.Query[models.SoapTemplate]().
-		Where("clinic_id", "=", *user.CurrentClinicID).
-		OrderBy("name").
-		Get(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	patientHistory := []models.MedicalRecord{}
-	if selectedPatient != nil {
-		patientHistory, err = model.Query[models.MedicalRecord]().
-			Where("clinic_id", "=", *user.CurrentClinicID).
-			Where("patient_id", "=", selectedPatient.ID).
-			OrderByDesc("id").
-			Limit(20).
-			Get(r)
-		if err != nil {
-			return web.Fail(err)
-		}
-	}
-
-	medications, err := model.Query[models.Medication]().
-		Where("clinic_id", "=", *user.CurrentClinicID).
-		OrderBy("brand_name").
-		Limit(200).
-		Get(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	procedures, err := model.Query[models.Procedure]().
-		Where("clinic_id", "=", *user.CurrentClinicID).
-		OrderBy("name").
-		Limit(200).
-		Get(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	diagnoses, err := model.Query[models.Diagnosis]().
-		OrderBy("code").
-		Limit(500).
-		Get(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	return inertia.Render("medical-records/Create", inertia.Props{
-		"visit":          selectedVisit,
-		"patient":        selectedPatient,
-		"patients":       patients,
-		"templates":      templates,
-		"patientHistory": patientHistory,
-		"medications":    medications,
-		"procedures":     procedures,
-		"diagnoses":      diagnoses,
-	})
+	return inertia.Render("medical-records/Create", props)
 }
 
 func Store(r *web.Request) *web.Response {
@@ -217,92 +238,64 @@ func Store(r *web.Request) *web.Response {
 		return web.Abort(http.StatusBadRequest)
 	}
 
+	quota, err := actions.ClinicRMQuota(r, *user.CurrentClinicID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if quota.Full {
+		return web.Redirect("/medical-records/max-rm")
+	}
+
 	form, err := r.Validate[MedicalRecordForm]()
 	if err != nil {
 		return web.Fail(err)
+	}
+	if form.VisitID == nil && form.PatientID == 0 {
+		return web.Invalid("patient_id", "Pilih pasien atau kunjungan terlebih dahulu.")
+	}
+
+	if form.VisitID != nil {
+		visit, err := model.Find[models.Visit](r, *form.VisitID)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if visit.ClinicID != *user.CurrentClinicID {
+			return web.Abort(http.StatusNotFound)
+		}
+		if err := auth.Authorize(r, policies.UpdateVisit(&visit)); err != nil {
+			return web.Fail(err)
+		}
+		if form.PatientID == 0 {
+			form.PatientID = visit.PatientID
+		}
 	}
 
 	patient, err := model.Find[models.Patient](r, form.PatientID)
 	if err != nil {
 		return web.Fail(err)
 	}
+	if patient.ClinicID != *user.CurrentClinicID {
+		return web.Abort(http.StatusNotFound)
+	}
 	if err := auth.Authorize(r, policies.ViewPatient(&patient)); err != nil {
 		return web.Fail(err)
 	}
 
-	specialty := normalizeSpecialty(form.SpecialtyType)
-	bmi := computeBMI(form.WeightKg, form.HeightCm)
-
-	record := models.MedicalRecord{
-		ClinicID:          *user.CurrentClinicID,
-		VisitID:           form.VisitID,
-		PatientID:         patient.ID,
-		DoctorID:          &user.ID,
-		BloodPressure:     optStr(form.BloodPressure),
-		HeartRate:         form.HeartRate,
-		RespiratoryRate:   form.RespiratoryRate,
-		Temperature:       form.Temperature,
-		WeightKg:          form.WeightKg,
-		HeightCm:          form.HeightCm,
-		BMI:               bmi,
-		ChiefComplaint:    optStr(form.ChiefComplaint),
-		Anamnesis:         optStr(form.Anamnesis),
-		PhysicalExam:      optStr(form.PhysicalExam),
-		SupportingResults: optStr(form.SupportingResults),
-		Assessment:        optStr(form.Assessment),
-		Plan:              optStr(form.Plan),
-		ProcedureNotes:    optStr(form.ProcedureNotes),
-		FollowUpAdvice:    optStr(form.FollowUpAdvice),
-		DrugAllergies:     optStr(form.DrugAllergies),
-		SpecialtyType:     specialty,
-		SpecialtyData:     form.SpecialtyData,
-	}
-
-	err = db.Transaction(r, func(ctx context.Context) error {
-		if err := model.Create(ctx, &record); err != nil {
-			return err
-		}
-
-		if err := syncDiagnoses(ctx, record.ID, form); err != nil {
-			return err
-		}
-
-		if form.VisitID != nil {
-			nextStatus := models.VisitStatusExamining
-			if form.NextVisitStatus == models.VisitStatusPharmacy || form.NextVisitStatus == models.VisitStatusBilling {
-				nextStatus = form.NextVisitStatus
-			}
-			_, err := db.Table("visits").
-				Where("id", "=", *form.VisitID).
-				Where("clinic_id", "=", *user.CurrentClinicID).
-				Update(ctx, db.Values{"status": nextStatus})
-			if err != nil {
-				return err
-			}
-		}
-
-		return nil
-	})
+	record, err := actions.CreateMedicalRecord(r, user, form.toActionInput())
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	if form.SaveAsTemplate && strings.TrimSpace(form.TemplateName) != "" {
-		tpl := models.SoapTemplate{
-			ClinicID:   *user.CurrentClinicID,
-			UserID:     &user.ID,
-			Name:       strings.TrimSpace(form.TemplateName),
-			Subjective: optStr(form.Anamnesis),
-			Objective:  optStr(form.PhysicalExam),
-			Assessment: optStr(form.Assessment),
-			Plan:       optStr(form.Plan),
-		}
-		_ = model.Create(r, &tpl)
-	}
-
 	inertia.Flash(r, "status", "Rekam medis berhasil disimpan.")
 
+	if form.Action == actions.RecordActionNext {
+		return web.Redirect(fmt.Sprintf("/medical-records/%d/edit%s", record.ID, tabHash(form.NextTab)))
+	}
 	return web.RedirectRoute("medical-records.show", "record", &record)
+}
+
+func MaxRM(r *web.Request) *web.Response {
+	return inertia.Render("medical-records/MaxRm", inertia.Props{})
 }
 
 func Show(r *web.Request) *web.Response {
@@ -314,12 +307,24 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := model.Load(r, &record, "patient", "doctor", "diagnoses"); err != nil {
+	if err := loadRecordRelations(r, &record); err != nil {
+		return web.Fail(err)
+	}
+
+	patientHistory, err := model.Query[models.MedicalRecord]().
+		Where("clinic_id", "=", record.ClinicID).
+		Where("patient_id", "=", record.PatientID).
+		With("diagnoses").
+		OrderByDesc("id").
+		Limit(50).
+		Get(r)
+	if err != nil {
 		return web.Fail(err)
 	}
 
 	return inertia.Render("medical-records/Show", inertia.Props{
-		"record": record,
+		"record":         record,
+		"patientHistory": patientHistory,
 	})
 }
 
@@ -331,23 +336,20 @@ func Edit(r *web.Request) *web.Response {
 	if err := auth.Authorize(r, policies.UpdateMedicalRecord(&record)); err != nil {
 		return web.Fail(err)
 	}
-
-	if err := model.Load(r, &record, "patient", "diagnoses"); err != nil {
+	if err := loadRecordRelations(r, &record); err != nil {
 		return web.Fail(err)
 	}
 
-	templates, err := model.Query[models.SoapTemplate]().
-		Where("clinic_id", "=", record.ClinicID).
-		OrderBy("name").
-		Get(r)
+	user := models.CurrentUser(r)
+	props, err := formProps(r, user, record.Patient)
 	if err != nil {
 		return web.Fail(err)
 	}
+	props["record"] = record
+	props["patient"] = record.Patient
+	props["visit"] = record.Visit
 
-	return inertia.Render("medical-records/Edit", inertia.Props{
-		"record":    record,
-		"templates": templates,
-	})
+	return inertia.Render("medical-records/Edit", props)
 }
 
 func Update(r *web.Request) *web.Response {
@@ -363,112 +365,187 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	if form.PatientID == 0 {
+		form.PatientID = record.PatientID
+	}
 
-	bmi := computeBMI(form.WeightKg, form.HeightCm)
-
-	err = db.Transaction(r, func(ctx context.Context) error {
-		err := model.Update(ctx, &record, db.Values{
-			"blood_pressure":     optStr(form.BloodPressure),
-			"heart_rate":         form.HeartRate,
-			"respiratory_rate":   form.RespiratoryRate,
-			"temperature":        form.Temperature,
-			"weight_kg":          form.WeightKg,
-			"height_cm":          form.HeightCm,
-			"bmi":                bmi,
-			"chief_complaint":    optStr(form.ChiefComplaint),
-			"anamnesis":          optStr(form.Anamnesis),
-			"physical_exam":      optStr(form.PhysicalExam),
-			"supporting_results": optStr(form.SupportingResults),
-			"assessment":         optStr(form.Assessment),
-			"plan":               optStr(form.Plan),
-			"procedure_notes":    optStr(form.ProcedureNotes),
-			"follow_up_advice":   optStr(form.FollowUpAdvice),
-			"drug_allergies":     optStr(form.DrugAllergies),
-			"specialty_type":     normalizeSpecialty(form.SpecialtyType),
-			"specialty_data":     form.SpecialtyData,
-		})
-		if err != nil {
-			return err
-		}
-
-		if len(form.Diagnoses) > 0 || strings.TrimSpace(form.DiagnosisName) != "" {
-			if _, err := db.Table("medical_record_diagnoses").Where("medical_record_id", "=", record.ID).Delete(ctx); err != nil {
-				return err
-			}
-			if err := syncDiagnoses(ctx, record.ID, form); err != nil {
-				return err
-			}
-		}
-
-		return nil
-	})
-	if err != nil {
+	user := models.CurrentUser(r)
+	if err := actions.UpdateMedicalRecord(r, user, &record, form.toActionInput()); err != nil {
 		return web.Fail(err)
 	}
 
 	inertia.Flash(r, "status", "Rekam medis berhasil diperbarui.")
 
+	if form.Action == actions.RecordActionNext {
+		return web.Redirect(fmt.Sprintf("/medical-records/%d/edit%s", record.ID, tabHash(form.NextTab)))
+	}
 	return web.RedirectRoute("medical-records.show", "record", &record)
 }
 
-func syncDiagnoses(ctx context.Context, recordID int64, form MedicalRecordForm) error {
-	for _, d := range form.Diagnoses {
-		name := strings.TrimSpace(d.Name)
-		if name == "" {
+type AutocompleteQuery struct {
+	Field string `json:"field"`
+	Q     string `json:"q"`
+}
+
+func Autocomplete(r *web.Request) *web.Response {
+	user := models.CurrentUser(r)
+	if user.CurrentClinicID == nil {
+		return web.JSON([]string{})
+	}
+
+	query, err := r.Query[AutocompleteQuery]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	column := map[string]string{
+		"s": "anamnesis",
+		"o": "physical_exam",
+		"a": "assessment",
+		"p": "plan",
+	}[strings.ToLower(strings.TrimSpace(query.Field))]
+	if column == "" {
+		return web.JSON([]string{})
+	}
+
+	type row struct {
+		Value *string `db:"value"`
+	}
+	rows, err := db.Select[row](r,
+		"SELECT DISTINCT "+column+" AS value FROM medical_records WHERE clinic_id = ? AND "+column+" IS NOT NULL AND "+column+" <> ''",
+		*user.CurrentClinicID,
+	)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	q := strings.ToLower(strings.TrimSpace(query.Q))
+	results := make([]string, 0, 20)
+	for _, item := range rows {
+		if item.Value == nil {
 			continue
 		}
-		typ := models.DiagnosisTypePrimary
-		if d.Type == models.DiagnosisTypeDifferential {
-			typ = models.DiagnosisTypeDifferential
+		value := *item.Value
+		if q != "" && !strings.Contains(strings.ToLower(value), q) {
+			continue
 		}
-		item := models.MedicalRecordDiagnosis{
-			MedicalRecordID: recordID,
-			Code:            optStr(d.Code),
-			Name:            name,
-			Type:            typ,
-		}
-		if err := model.Create(ctx, &item); err != nil {
-			return err
+		results = append(results, value)
+		if len(results) >= 20 {
+			break
 		}
 	}
 
-	if name := strings.TrimSpace(form.DiagnosisName); name != "" {
-		item := models.MedicalRecordDiagnosis{
-			MedicalRecordID: recordID,
-			Code:            optStr(form.DiagnosisCode),
-			Name:            name,
-			Type:            models.DiagnosisTypePrimary,
-		}
-		if err := model.Create(ctx, &item); err != nil {
-			return err
-		}
-	}
-
-	return nil
+	return web.JSON(results)
 }
 
-func computeBMI(weight *float64, height *int) *float64 {
-	if weight == nil || height == nil || *weight <= 0 || *height <= 0 {
-		return nil
+func formProps(r *web.Request, user *models.User, patient *models.Patient) (inertia.Props, error) {
+	clinicID := *user.CurrentClinicID
+
+	patients, err := model.Query[models.Patient]().
+		Where("clinic_id", "=", clinicID).
+		OrderBy("name").
+		Limit(200).
+		Get(r)
+	if err != nil {
+		return nil, err
 	}
-	hm := float64(*height) / 100.0
-	val := math.Round((*weight/(hm*hm))*100) / 100
-	return &val
+
+	templates, err := model.Query[models.SoapTemplate]().
+		Where("clinic_id", "=", clinicID).
+		WhereRaw("(user_id = ? OR user_id IS NULL)", user.ID).
+		OrderBy("name").
+		Get(r)
+	if err != nil {
+		return nil, err
+	}
+
+	patientHistory := []models.MedicalRecord{}
+	if patient != nil {
+		patientHistory, err = model.Query[models.MedicalRecord]().
+			Where("clinic_id", "=", clinicID).
+			Where("patient_id", "=", patient.ID).
+			With("diagnoses").
+			OrderByDesc("id").
+			Limit(50).
+			Get(r)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	var latestRecord *models.MedicalRecord
+	if len(patientHistory) > 0 {
+		latest := patientHistory[0]
+		latestRecord = &latest
+	}
+
+	medications, err := model.Query[models.Medication]().
+		Where("clinic_id", "=", clinicID).
+		OrderBy("brand_name").
+		Limit(500).
+		Get(r)
+	if err != nil {
+		return nil, err
+	}
+
+	procedures, err := model.Query[models.Procedure]().
+		Where("clinic_id", "=", clinicID).
+		Where("is_mandatory", "=", false).
+		OrderBy("name").
+		Limit(500).
+		Get(r)
+	if err != nil {
+		return nil, err
+	}
+
+	diagnoses, err := model.Query[models.Diagnosis]().
+		OrderBy("code").
+		Limit(1000).
+		Get(r)
+	if err != nil {
+		return nil, err
+	}
+
+	specialtyType, err := actions.SpecialtyForUser(r, user.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	return inertia.Props{
+		"patients":       patients,
+		"templates":      templates,
+		"patientHistory": patientHistory,
+		"latestRecord":   latestRecord,
+		"medications":    medications,
+		"procedures":     procedures,
+		"diagnoses":      diagnoses,
+		"specialtyType":  specialtyType,
+	}, nil
 }
 
-func normalizeSpecialty(s string) string {
-	switch s {
-	case models.SpecialtyObgyn, models.SpecialtyPediatric, models.SpecialtyDental:
-		return s
-	default:
-		return models.SpecialtyGeneral
-	}
+func loadRecordRelations(ctxContext *web.Request, record *models.MedicalRecord) error {
+	return model.Load(ctxContext, record,
+		"clinic",
+		"visit",
+		"patient",
+		"doctor",
+		"diagnoses",
+		"procedures.procedure",
+		"medications.medication",
+		"compounds.items.medication",
+		"child_medications.medication",
+		"attachments",
+	)
 }
 
-func optStr(s string) *string {
-	trimmed := strings.TrimSpace(s)
-	if trimmed == "" {
-		return nil
+func tabHash(tab string) string {
+	tab = strings.TrimSpace(tab)
+	for _, ch := range tab {
+		if !(ch == '-' || ch == '_' || (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9')) {
+			return ""
+		}
 	}
-	return &trimmed
+	if tab == "" {
+		return ""
+	}
+	return "#" + tab
 }

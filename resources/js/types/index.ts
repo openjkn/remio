@@ -12,6 +12,8 @@ export interface User {
     created_at: string;
     updated_at: string;
     has_password: boolean;
+    clinic_role?: string;
+    current_clinic?: Clinic | null;
 }
 
 export interface Clinic {
@@ -27,6 +29,26 @@ export interface Clinic {
     plan: string;
     created_at: string;
     updated_at: string;
+    owner?: User;
+}
+
+export interface ClinicOption {
+    id: number;
+    name: string;
+}
+
+export interface Paginated<T> {
+    current_page: number;
+    data: T[];
+    first_page_url: string;
+    from: number | null;
+    last_page: number;
+    last_page_url: string;
+    next_page_url: string | null;
+    prev_page_url: string | null;
+    per_page: number;
+    to: number | null;
+    total: number;
 }
 
 export interface ClinicMember {
@@ -54,6 +76,7 @@ export interface Patient {
     occupation: string | null;
     guardian_name: string | null;
     allergies: string | null;
+    photo_path?: string | null;
     created_at: string;
     updated_at: string;
 }
@@ -107,6 +130,65 @@ export interface MedicalRecordDiagnosis {
     type: 'primary' | 'differential' | string;
 }
 
+export interface MedicalRecordProcedure {
+    id: number;
+    medical_record_id: number;
+    procedure_id: number | null;
+    name: string;
+    procedure?: Procedure;
+}
+
+export interface MedicalRecordMedication {
+    id: number;
+    medical_record_id: number;
+    medication_id: number | null;
+    name: string;
+    quantity: number;
+    signa: string | null;
+    medication?: Medication;
+}
+
+export interface MedicalRecordCompoundItem {
+    id: number;
+    compound_id: number;
+    medication_id: number | null;
+    name: string;
+    quantity: number;
+    medication?: Medication;
+}
+
+export interface MedicalRecordCompound {
+    id: number;
+    medical_record_id: number;
+    mf_pulv: number | null;
+    signa: string | null;
+    items?: MedicalRecordCompoundItem[];
+}
+
+export interface MedicalRecordChildMedication {
+    id: number;
+    medical_record_id: number;
+    medication_id: number | null;
+    name: string;
+    dosage: number;
+    packaging: number;
+    quantity: number;
+    medication?: Medication;
+}
+
+export interface MedicalRecordAttachment {
+    id: number;
+    medical_record_id: number;
+    clinic_id: number;
+    path: string;
+    original_name: string | null;
+    mime: string | null;
+    size: number;
+    uploaded_by: number | null;
+    created_at: string;
+    updated_at: string;
+}
+
 export interface MedicalRecord {
     id: number;
     clinic_id: number;
@@ -138,20 +220,42 @@ export interface MedicalRecord {
     patient?: Patient;
     doctor?: User;
     diagnoses?: MedicalRecordDiagnosis[];
+    procedures?: MedicalRecordProcedure[];
+    medications?: MedicalRecordMedication[];
+    compounds?: MedicalRecordCompound[];
+    child_medications?: MedicalRecordChildMedication[];
+    attachments?: MedicalRecordAttachment[];
 }
 
 export interface Medication {
     id: number;
     clinic_id: number;
+    category_id?: number | null;
     brand_name: string;
     generic_name: string | null;
     manufacturer: string | null;
+    specification?: string | null;
     dosage: number;
     packaging: number;
     buy_price: number;
     sell_price: number;
     stock: number;
+    purchased_at?: string | null;
     expires_at: string | null;
+    category?: DrugCategory;
+}
+
+export interface MedicationStockLog {
+    id: number;
+    clinic_id: number;
+    medication_id: number;
+    type: string;
+    reason: string;
+    quantity: number;
+    stock_before: number;
+    notes: string | null;
+    created_by: number | null;
+    created_at: string;
 }
 
 export interface Procedure {
@@ -172,6 +276,7 @@ export interface InvoiceItem {
     quantity: number;
     unit_price: number;
     total_price: number;
+    is_compound: boolean;
 }
 
 export interface Invoice {
@@ -224,12 +329,28 @@ export interface Feedback {
 export interface Diagnosis {
     id: number;
     code: string;
+    root_code?: string | null;
     name: string;
 }
 
 export interface Specialist {
     id: number;
     name: string;
+}
+
+export interface DrugCategory {
+    id: number;
+    name: string;
+}
+
+export interface AccessHistory {
+    id: number;
+    user: string | null;
+    ip_address: string | null;
+    host: string | null;
+    url: string | null;
+    agent: string | null;
+    time_akses: string;
 }
 
 export interface DoctorProfile {
@@ -245,6 +366,7 @@ export interface DoctorProfile {
     birth_date: string | null;
     address: string | null;
     photo_path: string | null;
+    user?: User;
     specialist?: Specialist;
 }
 

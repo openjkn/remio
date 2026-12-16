@@ -21,10 +21,21 @@ const statusLabel: Record<string, string> = {
 };
 
 export default function SchedulesIndex({ schedules }: { schedules: PatientSchedule[] }) {
+    function addToQueue(item: PatientSchedule) {
+        router.post(`/schedules/${item.id}/queue`, {}, { preserveScroll: true });
+    }
+
+    function cancelSchedule(item: PatientSchedule) {
+        if (!window.confirm('Apakah Anda yakin akan membatalkan jadwal kunjungan ini?')) {
+            return;
+        }
+        router.patch(`/schedules/${item.id}`, { status: 'cancelled' }, { preserveScroll: true });
+    }
+
     return (
         <AppLayout
             title="Jadwal Pasien"
-            breadcrumbs={[{ title: 'Beranda', href: '/dashboard' }, { title: 'Jadwal Pasien' }]}
+            breadcrumbs={[{ title: 'Jadwal Pasien' }]}
         >
             <div className="space-y-6">
                 <div>
@@ -36,88 +47,92 @@ export default function SchedulesIndex({ schedules }: { schedules: PatientSchedu
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base">Agenda Kontrol</CardTitle>
+                        <CardTitle className="text-base">Jadwal Kunjungan Pasien</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Tanggal</TableHead>
-                                    <TableHead>Pasien</TableHead>
-                                    <TableHead>Agenda</TableHead>
-                                    <TableHead>Status</TableHead>
-                                    <TableHead className="text-right">Aksi</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {schedules.length === 0 ? (
+                        <div className="overflow-x-auto">
+                            <Table>
+                                <TableHeader>
                                     <TableRow>
-                                        <TableCell
-                                            colSpan={5}
-                                            className="py-8 text-center text-muted-foreground"
-                                        >
-                                            Belum ada jadwal pasien.
-                                        </TableCell>
+                                        <TableHead className="w-10">#</TableHead>
+                                        <TableHead>Rekam Medis</TableHead>
+                                        <TableHead>Nama Pasien</TableHead>
+                                        <TableHead>Agenda</TableHead>
+                                        <TableHead>Waktu Kunjungan Berikutnya</TableHead>
+                                        <TableHead>Status</TableHead>
+                                        <TableHead className="text-right">Aksi</TableHead>
                                     </TableRow>
-                                ) : (
-                                    schedules.map((item) => (
-                                        <TableRow key={item.id}>
-                                            <TableCell className="font-mono text-xs">
-                                                {item.next_visit.slice(0, 10)}
-                                            </TableCell>
-                                            <TableCell className="font-medium">
-                                                {item.patient ? (
-                                                    <Link
-                                                        href={`/patients/${item.patient.id}`}
-                                                        className="hover:text-primary hover:underline"
-                                                    >
-                                                        {item.patient.name}
-                                                    </Link>
-                                                ) : (
-                                                    '-'
-                                                )}
-                                            </TableCell>
-                                            <TableCell>{item.agenda}</TableCell>
-                                            <TableCell>
-                                                <Badge variant="outline">
-                                                    {statusLabel[item.status] ?? item.status}
-                                                </Badge>
-                                            </TableCell>
-                                            <TableCell className="text-right">
-                                                <div className="flex justify-end gap-2">
-                                                    {item.status === 'scheduled' && (
-                                                        <>
-                                                            <Button
-                                                                size="xs"
-                                                                variant="outline"
-                                                                onClick={() =>
-                                                                    router.patch(`/schedules/${item.id}`, {
-                                                                        status: 'completed',
-                                                                    })
-                                                                }
-                                                            >
-                                                                Selesai
-                                                            </Button>
-                                                            <Button
-                                                                size="xs"
-                                                                variant="ghost"
-                                                                onClick={() =>
-                                                                    router.patch(`/schedules/${item.id}`, {
-                                                                        status: 'cancelled',
-                                                                    })
-                                                                }
-                                                            >
-                                                                Batalkan
-                                                            </Button>
-                                                        </>
-                                                    )}
-                                                </div>
+                                </TableHeader>
+                                <TableBody>
+                                    {schedules.length === 0 ? (
+                                        <TableRow>
+                                            <TableCell
+                                                colSpan={7}
+                                                className="py-8 text-center text-muted-foreground"
+                                            >
+                                                Belum ada jadwal pasien.
                                             </TableCell>
                                         </TableRow>
-                                    ))
-                                )}
-                            </TableBody>
-                        </Table>
+                                    ) : (
+                                        schedules.map((item, index) => (
+                                            <TableRow key={item.id}>
+                                                <TableCell className="text-xs text-muted-foreground">
+                                                    {index + 1}
+                                                </TableCell>
+                                                <TableCell className="font-mono text-xs">
+                                                    {item.patient?.mr ?? '-'}
+                                                </TableCell>
+                                                <TableCell className="font-medium">
+                                                    {item.patient ? (
+                                                        <Link
+                                                            href={`/patients/${item.patient.id}`}
+                                                            className="hover:text-primary hover:underline"
+                                                        >
+                                                            {item.patient.name}
+                                                        </Link>
+                                                    ) : (
+                                                        '-'
+                                                    )}
+                                                </TableCell>
+                                                <TableCell>{item.agenda}</TableCell>
+                                                <TableCell className="whitespace-nowrap text-xs">
+                                                    {item.next_visit.slice(0, 10)}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Badge variant="outline">
+                                                        {statusLabel[item.status] ?? item.status}
+                                                    </Badge>
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    <div className="flex justify-end gap-2">
+                                                        {item.status === 'scheduled' && (
+                                                            <>
+                                                                <Button
+                                                                    size="xs"
+                                                                    variant="outline"
+                                                                    onClick={() => addToQueue(item)}
+                                                                >
+                                                                    Tambahkan ke Antrian
+                                                                </Button>
+                                                                <Button
+                                                                    size="xs"
+                                                                    variant="ghost"
+                                                                    onClick={() =>
+                                                                        cancelSchedule(item)
+                                                                    }
+                                                                >
+                                                                    Batalkan
+                                                                </Button>
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </div>
                     </CardContent>
                 </Card>
             </div>

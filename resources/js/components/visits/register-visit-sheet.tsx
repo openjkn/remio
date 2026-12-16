@@ -1,5 +1,4 @@
 import { useForm, usePage } from '@inertiajs/react';
-import { UserPlus } from 'lucide-react';
 import * as React from 'react';
 
 import { FormField } from '@/components/common/form-field';
@@ -22,7 +21,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
 import {
     Sheet,
     SheetContent,
@@ -40,11 +38,18 @@ interface RegisterVisitSheetProps {
     doctors: ClinicMember[];
 }
 
-const genderItems = [
-    { value: '', label: '-- Pilih --' },
-    { value: 'L', label: 'Laki-laki' },
-    { value: 'P', label: 'Perempuan' },
-];
+function todayYMD(): string {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function patientLabel(patient: Patient | null): string {
+    if (!patient) return '';
+    return `${patient.mr} — ${patient.name}`;
+}
 
 export function RegisterVisitSheet({
     open,
@@ -64,7 +69,7 @@ export function RegisterVisitSheet({
 
     const doctorItems = React.useMemo(
         () => [
-            { value: '', label: '-- Bebas / Pilih Nanti --' },
+            { value: '', label: '-- Pilih Dokter --' },
             ...doctors.map((d) => ({
                 value: String(d.user_id),
                 label: d.user?.name ?? `User #${d.user_id}`,
@@ -73,78 +78,99 @@ export function RegisterVisitSheet({
         [doctors],
     );
 
-    const todayStr = React.useMemo(() => new Date().toISOString().slice(0, 10), []);
-
+    const [query, setQuery] = React.useState('');
+    const [results, setResults] = React.useState<Patient[]>(patients.slice(0, 20));
     const [selectedPatient, setSelectedPatient] = React.useState<Patient | null>(null);
 
     const { data, setData, post, processing, errors, reset, clearErrors, transform } = useForm({
-        patient_id: '' as string,
+        patient_id: '',
         doctor_id: defaultDoctorId,
-        visit_date: todayStr,
+        visit_date: todayYMD(),
         notes: '',
-        name: '',
-        nik: '',
-        birth_date: '',
-        gender: '',
-        phone: '',
-        address: '',
     });
 
     React.useEffect(() => {
         if (open) {
+            setData('patient_id', '');
             setData('doctor_id', defaultDoctorId);
-            setData('visit_date', todayStr);
-        }
-    }, [open, defaultDoctorId, todayStr]);
-
-    function handlePatientChange(patient: Patient | null) {
-        setSelectedPatient(patient);
-        if (!patient) {
-            setData((prev) => ({
-                ...prev,
-                patient_id: '',
-                name: '',
-                nik: '',
-                birth_date: '',
-                gender: '',
-                phone: '',
-                address: '',
-            }));
+            setData('visit_date', todayYMD());
+            setData('notes', '');
+            setSelectedPatient(null);
+            setQuery('');
+            setResults(patients.slice(0, 20));
             clearErrors();
+        }
+    }, [open, defaultDoctorId]);
+
+    React.useEffect(() => {
+        if (!open) return;
+
+        const trimmed = query.trim();
+        if (selectedPatient && trimmed === patientLabel(selectedPatient)) {
+            setResults([selectedPatient]);
             return;
         }
-        setData((prev) => ({
-            ...prev,
-            patient_id: String(patient.id),
-            name: patient.name ?? '',
-            nik: patient.nik ?? '',
-            birth_date: patient.birth_date ? patient.birth_date.slice(0, 10) : '',
-            gender: patient.gender ?? '',
-            phone: patient.phone ?? '',
-            address: patient.address ?? '',
-        }));
+        if (trimmed.length < 2) {
+            setResults(patients.slice(0, 20));
+            return;
+        }
+
+        const controller = new AbortController();
+        const timer = window.setTimeout(async () => {
+            try {
+                const res = await fetch(`/patients/search?q=${encodeURIComponent(trimmed)}`, {
+                    signal: controller.signal,
+                    headers: { Accept: 'application/json' },
+                });
+                if (!res.ok) return;
+                const rows = (await res.json()) as Patient[];
+                setResults(Array.isArray(rows) ? rows : []);
+            } catch {
+                // ignore aborted requests
+            }
+        }, 250);
+
+        return () => {
+            window.clearTimeout(timer);
+            controller.abort();
+        };
+    }, [query, open, patients, selectedPatient]);
+
+    function handleValueChange(patient: Patient | null) {
+        setSelectedPatient(patient);
+        setData('patient_id', patient ? String(patient.id) : '');
+        setQuery(patientLabel(patient));
         clearErrors();
+    }
+
+    function handleInputValueChange(value: string) {
+        if (selectedPatient && value === patientLabel(selectedPatient)) {
+            return;
+        }
+        if (selectedPatient) {
+            setSelectedPatient(null);
+            setData('patient_id', '');
+        }
+        setQuery(value);
     }
 
     function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
+        if (!selectedPatient) {
+            return;
+        }
         transform((form) => ({
-            patient_id: form.patient_id ? Number(form.patient_id) : null,
+            patient_id: Number(form.patient_id),
             doctor_id: form.doctor_id ? Number(form.doctor_id) : null,
             visit_date: form.visit_date,
             notes: form.notes,
-            name: form.name,
-            nik: form.nik,
-            birth_date: form.birth_date,
-            gender: form.gender,
-            phone: form.phone,
-            address: form.address,
         }));
         post('/visits', {
             preserveScroll: true,
             onSuccess: () => {
-                setSelectedPatient(null);
                 reset();
+                setSelectedPatient(null);
+                setQuery('');
                 onOpenChange(false);
             },
         });
@@ -154,18 +180,18 @@ export function RegisterVisitSheet({
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent side="right" className="overflow-y-auto sm:max-w-lg">
                 <SheetHeader>
-                    <SheetTitle>Pendaftaran Pasien</SheetTitle>
+                    <SheetTitle>Pendaftaran Pasien Lama</SheetTitle>
                 </SheetHeader>
 
                 <form onSubmit={handleSubmit} className="flex flex-1 flex-col gap-4 px-4 pb-6">
-                    <FormField label="Dokter Pemeriksa" htmlFor="reg_doctor_id" error={errors.doctor_id}>
+                    <FormField label="Dokter Pemeriksa" htmlFor="old_doctor_id" error={errors.doctor_id}>
                         <Select
                             items={doctorItems}
                             value={data.doctor_id}
                             onValueChange={(val) => setData('doctor_id', val ?? '')}
                         >
-                            <SelectTrigger id="reg_doctor_id" className="w-full">
-                                <SelectValue placeholder="-- Bebas / Pilih Nanti --" />
+                            <SelectTrigger id="old_doctor_id" className="w-full">
+                                <SelectValue placeholder="-- Pilih Dokter --" />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectGroup>
@@ -179,42 +205,43 @@ export function RegisterVisitSheet({
                         </Select>
                     </FormField>
 
-                    <FormField label="Cari Pasien Lama" htmlFor="reg_patient_combo">
+                    <FormField
+                        label="Cari Pasien (No RM / Nama / Alamat)"
+                        htmlFor="old_patient_search"
+                        error={errors.patient_id}
+                    >
                         <Combobox
-                            items={patients}
+                            items={results}
                             value={selectedPatient}
-                            onValueChange={handlePatientChange}
-                            itemToStringLabel={(item) => `${item.mr} — ${item.name}`}
-                            itemToStringValue={(item) => String(item.id)}
-                            filter={(item, query) => {
-                                const q = query.trim().toLowerCase();
-                                if (!q) return true;
-                                return (
-                                    item.mr.toLowerCase().includes(q) ||
-                                    item.name.toLowerCase().includes(q) ||
-                                    (item.address ?? '').toLowerCase().includes(q)
-                                );
-                            }}
+                            onValueChange={handleValueChange}
+                            inputValue={query}
+                            onInputValueChange={handleInputValueChange}
+                            itemToStringLabel={(patient: Patient) => patientLabel(patient)}
+                            itemToStringValue={(patient: Patient) => String(patient.id)}
+                            filter={() => true}
+                            autoHighlight
                         >
                             <ComboboxInput
-                                id="reg_patient_combo"
+                                id="old_patient_search"
                                 className="w-full"
-                                placeholder="Cari No. RM, nama, atau alamat..."
-                                showClear={Boolean(selectedPatient)}
+                                placeholder="Ketik No. RM, nama, atau alamat..."
+                                showClear={Boolean(selectedPatient || query)}
                             />
                             <ComboboxContent>
                                 <ComboboxEmpty>
-                                    Pasien tidak ditemukan. Isi form pasien baru di bawah.
+                                    Pasien tidak ditemukan. Gunakan menu Pasien Baru bila pasien
+                                    belum terdaftar.
                                 </ComboboxEmpty>
                                 <ComboboxList>
-                                    {(item: Patient) => (
-                                        <ComboboxItem key={item.id} value={item}>
+                                    {(patient: Patient) => (
+                                        <ComboboxItem key={patient.id} value={patient}>
                                             <div className="min-w-0 flex-1">
-                                                <p className="truncate text-sm font-medium">
-                                                    {item.mr} — {item.name}
+                                                <p className="truncate font-medium">
+                                                    <span className="font-mono">{patient.mr}</span> —{' '}
+                                                    {patient.name}
                                                 </p>
                                                 <p className="truncate text-xs text-muted-foreground">
-                                                    {item.address || 'Alamat belum diisi'}
+                                                    {patient.address || 'Alamat belum diisi'}
                                                 </p>
                                             </div>
                                         </ComboboxItem>
@@ -224,122 +251,40 @@ export function RegisterVisitSheet({
                         </Combobox>
                     </FormField>
 
-                    <Separator />
-
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        {selectedPatient ? (
-                            <div className="flex w-full items-center justify-between gap-2">
-                                <Badge variant="default">{selectedPatient.mr}</Badge>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="xs"
-                                    onClick={() => handlePatientChange(null)}
-                                >
-                                    Reset
-                                </Button>
+                    {selectedPatient && (
+                        <div className="flex items-center justify-between gap-2 rounded-lg border p-3 text-xs">
+                            <div className="min-w-0">
+                                <p className="truncate font-medium">
+                                    {selectedPatient.name}
+                                </p>
+                                <p className="truncate text-muted-foreground">
+                                    {selectedPatient.address || 'Alamat belum diisi'}
+                                </p>
                             </div>
-                        ) : (
-                            <>
-                                <p className="text-sm font-medium">Data Pasien Baru</p>
-                                <Badge variant="outline">
-                                    <UserPlus className="mr-1 size-3" />
-                                    Pasien Baru
-                                </Badge>
-                            </>
-                        )}
-                    </div>
+                            <Badge variant="secondary" className="shrink-0 font-mono">
+                                {selectedPatient.mr}
+                            </Badge>
+                        </div>
+                    )}
 
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <FormField label="Nama Lengkap" htmlFor="reg_name" error={errors.name}>
+                        <FormField label="Tanggal Kunjungan" htmlFor="old_visit_date" error={errors.visit_date}>
                             <Input
-                                id="reg_name"
-                                value={data.name}
-                                onChange={(e) => setData('name', e.target.value)}
-                                readOnly={Boolean(selectedPatient)}
-                                required={!selectedPatient}
-                            />
-                        </FormField>
-
-                        <FormField label="NIK" htmlFor="reg_nik" error={errors.nik}>
-                            <Input
-                                id="reg_nik"
-                                value={data.nik}
-                                onChange={(e) => setData('nik', e.target.value)}
-                                readOnly={Boolean(selectedPatient)}
-                                placeholder="16 digit NIK"
-                            />
-                        </FormField>
-
-                        <FormField label="Tanggal Lahir" htmlFor="reg_birth_date" error={errors.birth_date}>
-                            <Input
-                                id="reg_birth_date"
-                                type="date"
-                                value={data.birth_date}
-                                onChange={(e) => setData('birth_date', e.target.value)}
-                                readOnly={Boolean(selectedPatient)}
-                            />
-                        </FormField>
-
-                        <FormField label="Jenis Kelamin" htmlFor="reg_gender" error={errors.gender}>
-                            <Select
-                                items={genderItems}
-                                value={data.gender}
-                                onValueChange={(val) => setData('gender', val ?? '')}
-                                disabled={Boolean(selectedPatient)}
-                            >
-                                <SelectTrigger id="reg_gender" className="w-full">
-                                    <SelectValue placeholder="-- Pilih --" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectGroup>
-                                        {genderItems.map((item) => (
-                                            <SelectItem key={item.value} value={item.value}>
-                                                {item.label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
-                        </FormField>
-
-                        <FormField label="No. Telepon" htmlFor="reg_phone" error={errors.phone}>
-                            <Input
-                                id="reg_phone"
-                                value={data.phone}
-                                onChange={(e) => setData('phone', e.target.value)}
-                                readOnly={Boolean(selectedPatient)}
-                                placeholder="08xxxxxxxxxx"
-                            />
-                        </FormField>
-
-                        <FormField label="Tanggal Kunjungan" htmlFor="reg_visit_date" error={errors.visit_date}>
-                            <Input
-                                id="reg_visit_date"
+                                id="old_visit_date"
                                 type="date"
                                 value={data.visit_date}
                                 onChange={(e) => setData('visit_date', e.target.value)}
+                                required
                             />
                         </FormField>
                     </div>
 
-                    <FormField label="Alamat" htmlFor="reg_address" error={errors.address}>
+                    <FormField label="Keluhan Awal / Catatan" htmlFor="old_notes" error={errors.notes}>
                         <Textarea
-                            id="reg_address"
-                            rows={2}
-                            value={data.address}
-                            onChange={(e) => setData('address', e.target.value)}
-                            readOnly={Boolean(selectedPatient)}
-                        />
-                    </FormField>
-
-                    <FormField label="Keluhan Awal / Catatan" htmlFor="reg_notes" error={errors.notes}>
-                        <Textarea
-                            id="reg_notes"
+                            id="old_notes"
                             rows={2}
                             value={data.notes}
                             onChange={(e) => setData('notes', e.target.value)}
-                            placeholder="Keluhan singkat pasien..."
                         />
                     </FormField>
 
@@ -352,7 +297,7 @@ export function RegisterVisitSheet({
                         >
                             Batal
                         </Button>
-                        <Button type="submit" disabled={processing}>
+                        <Button type="submit" disabled={processing || !selectedPatient}>
                             {processing ? 'Mendaftarkan...' : 'Daftarkan Antrian'}
                         </Button>
                     </SheetFooter>

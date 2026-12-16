@@ -64,11 +64,17 @@ type MedicalRecord struct {
 	CreatedAt         time.Time      `json:"created_at"`
 	UpdatedAt         time.Time      `json:"updated_at"`
 
-	Clinic    *Clinic                  `json:"clinic,omitzero" model:"belongs_to"`
-	Visit     *Visit                   `json:"visit,omitzero" model:"belongs_to"`
-	Patient   *Patient                 `json:"patient,omitzero" model:"belongs_to"`
-	Doctor    *User                    `json:"doctor,omitzero" model:"belongs_to"`
-	Diagnoses []MedicalRecordDiagnosis `json:"diagnoses,omitzero" model:"has_many"`
+	Clinic  *Clinic  `json:"clinic,omitzero" model:"belongs_to"`
+	Visit   *Visit   `json:"visit,omitzero" model:"belongs_to"`
+	Patient *Patient `json:"patient,omitzero" model:"belongs_to"`
+	Doctor  *User    `json:"doctor,omitzero" model:"belongs_to"`
+
+	Diagnoses        []MedicalRecordDiagnosis       `json:"diagnoses,omitzero" model:"has_many"`
+	Procedures       []MedicalRecordProcedure       `json:"procedures,omitzero" model:"has_many"`
+	Medications      []MedicalRecordMedication      `json:"medications,omitzero" model:"has_many"`
+	Compounds        []MedicalRecordCompound        `json:"compounds,omitzero" model:"has_many"`
+	ChildMedications []MedicalRecordChildMedication `json:"child_medications,omitzero" model:"has_many"`
+	Attachments      []MedicalRecordAttachment      `json:"attachments,omitzero" model:"has_many"`
 }
 
 type MedicalRecordDiagnosis struct {
@@ -77,6 +83,87 @@ type MedicalRecordDiagnosis struct {
 	Code            *string   `json:"code"`
 	Name            string    `json:"name"`
 	Type            string    `json:"type" db:",default"`
+	LegacyID        *int64    `json:"-"`
+	CreatedAt       time.Time `json:"created_at"`
+	UpdatedAt       time.Time `json:"updated_at"`
+}
+
+type MedicalRecordProcedure struct {
+	ID              int64     `json:"id"`
+	MedicalRecordID int64     `json:"medical_record_id"`
+	ProcedureID     *int64    `json:"procedure_id"`
+	Name            string    `json:"name"`
+	LegacyID        *int64    `json:"-"`
+	CreatedAt       time.Time `json:"created_at"`
+	UpdatedAt       time.Time `json:"updated_at"`
+
+	Procedure *Procedure `json:"procedure,omitzero" model:"belongs_to"`
+}
+
+type MedicalRecordMedication struct {
+	ID              int64     `json:"id"`
+	MedicalRecordID int64     `json:"medical_record_id"`
+	MedicationID    *int64    `json:"medication_id"`
+	Name            string    `json:"name"`
+	Quantity        float64   `json:"quantity" db:",default"`
+	Signa           *string   `json:"signa"`
+	LegacyID        *int64    `json:"-"`
+	CreatedAt       time.Time `json:"created_at"`
+	UpdatedAt       time.Time `json:"updated_at"`
+
+	Medication *Medication `json:"medication,omitzero" model:"belongs_to"`
+}
+
+type MedicalRecordCompound struct {
+	ID              int64     `json:"id"`
+	MedicalRecordID int64     `json:"medical_record_id"`
+	MFPulv          *int      `json:"mf_pulv"`
+	Signa           *string   `json:"signa"`
+	LegacyID        *int64    `json:"-"`
+	CreatedAt       time.Time `json:"created_at"`
+	UpdatedAt       time.Time `json:"updated_at"`
+
+	Items []MedicalRecordCompoundItem `json:"items,omitzero" model:"has_many,foreign_key=compound_id"`
+}
+
+type MedicalRecordCompoundItem struct {
+	ID           int64     `json:"id"`
+	CompoundID   int64     `json:"compound_id"`
+	MedicationID *int64    `json:"medication_id"`
+	Name         string    `json:"name"`
+	Quantity     float64   `json:"quantity" db:",default"`
+	LegacyID     *int64    `json:"-"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+
+	Medication *Medication `json:"medication,omitzero" model:"belongs_to"`
+}
+
+type MedicalRecordChildMedication struct {
+	ID              int64     `json:"id"`
+	MedicalRecordID int64     `json:"medical_record_id"`
+	MedicationID    *int64    `json:"medication_id"`
+	Name            string    `json:"name"`
+	Dosage          float64   `json:"dosage" db:",default"`
+	Packaging       float64   `json:"packaging" db:",default"`
+	Quantity        int       `json:"quantity" db:",default"`
+	LegacyID        *int64    `json:"-"`
+	CreatedAt       time.Time `json:"created_at"`
+	UpdatedAt       time.Time `json:"updated_at"`
+
+	Medication *Medication `json:"medication,omitzero" model:"belongs_to"`
+}
+
+type MedicalRecordAttachment struct {
+	ID              int64     `json:"id"`
+	MedicalRecordID int64     `json:"medical_record_id"`
+	ClinicID        int64     `json:"clinic_id"`
+	Path            string    `json:"path"`
+	OriginalName    *string   `json:"original_name"`
+	Mime            *string   `json:"mime"`
+	Size            int64     `json:"size" db:",default"`
+	UploadedBy      *int64    `json:"uploaded_by"`
+	LegacyID        *int64    `json:"-"`
 	CreatedAt       time.Time `json:"created_at"`
 	UpdatedAt       time.Time `json:"updated_at"`
 }

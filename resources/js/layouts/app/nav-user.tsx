@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { ChevronsUpDown, LogOut, MessageSquare, UserCog } from 'lucide-react';
+import { ChevronsUpDown, HelpCircle, LogOut, MessageSquare, UserCog } from 'lucide-react';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -89,6 +89,10 @@ export function NavUser() {
                             <DropdownMenuItem render={<Link href="/settings/profile" />}>
                                 <UserCog />
                                 Profil
+                            </DropdownMenuItem>
+                            <DropdownMenuItem render={<Link href="/bantuan" />}>
+                                <HelpCircle />
+                                Bantuan
                             </DropdownMenuItem>
                             <DropdownMenuItem render={<Link href="/feedbacks" />}>
                                 <MessageSquare />

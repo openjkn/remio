@@ -39,6 +39,9 @@ func ManagePatientSchedule(schedule *models.PatientSchedule) auth.Ability[models
 		if member == nil {
 			return auth.DenyAsNotFound()
 		}
+		if schedule.CreatedBy != nil && *schedule.CreatedBy != user.ID {
+			return auth.DenyAsNotFound()
+		}
 
 		return nil
 	})

@@ -1,5 +1,5 @@
-import { Link } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { Link, router } from '@inertiajs/react';
+import { Ban, Eye, Plus } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,7 +18,7 @@ export default function InvoicesIndex({ invoices }: { invoices: Invoice[] }) {
     return (
         <AppLayout
             title="Kasir & Invoice"
-            breadcrumbs={[{ title: 'Beranda', href: '/dashboard' }, { title: 'Kasir & Invoice' }]}
+            breadcrumbs={[{ title: 'Invoice' }]}
         >
             <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
@@ -77,14 +77,35 @@ export default function InvoicesIndex({ invoices }: { invoices: Invoice[] }) {
                                                 Rp {inv.total.toLocaleString('id-ID')}
                                             </TableCell>
                                             <TableCell className="text-right">
-                                                <Button
-                                                    size="xs"
-                                                    variant="outline"
-                                                    nativeButton={false}
-                                                    render={<Link href={`/invoices/${inv.id}`} />}
-                                                >
-                                                    Struk
-                                                </Button>
+                                                <div className="flex justify-end gap-1.5">
+                                                    <Button
+                                                        size="xs"
+                                                        variant="outline"
+                                                        nativeButton={false}
+                                                        render={<Link href={`/invoices/${inv.id}`} />}
+                                                    >
+                                                        <Eye className="mr-1 size-3" />
+                                                        Struk
+                                                    </Button>
+                                                    <Button
+                                                        size="xs"
+                                                        variant="outline"
+                                                        onClick={() => {
+                                                            if (
+                                                                confirm(
+                                                                    'Batalkan invoice ini? Status kunjungan kembali ke antri bayar dan rekam medis dibuka kembali.',
+                                                                )
+                                                            ) {
+                                                                router.delete(`/invoices/${inv.id}`, {
+                                                                    preserveScroll: true,
+                                                                });
+                                                            }
+                                                        }}
+                                                    >
+                                                        <Ban className="mr-1 size-3" />
+                                                        Batalkan
+                                                    </Button>
+                                                </div>
                                             </TableCell>
                                         </TableRow>
                                     ))

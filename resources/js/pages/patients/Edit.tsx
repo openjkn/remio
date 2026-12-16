@@ -28,7 +28,6 @@ export default function PatientsEdit({ patient }: { patient: Patient }) {
         <AppLayout
             title={`Ubah Pasien - ${patient.name}`}
             breadcrumbs={[
-                { title: 'Beranda', href: '/dashboard' },
                 { title: 'Pasien', href: '/patients' },
                 { title: patient.name, href: `/patients/${patient.id}` },
                 { title: 'Ubah' },

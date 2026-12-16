@@ -31,7 +31,7 @@ export default function AdminIndex({
     return (
         <AppLayout
             title="Panel Admin"
-            breadcrumbs={[{ title: 'Beranda', href: '/dashboard' }, { title: 'Panel Admin' }]}
+            breadcrumbs={[{ title: 'Panel Admin' }]}
         >
             <div className="space-y-6">
                 <div>

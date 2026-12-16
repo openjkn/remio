@@ -16,6 +16,7 @@ import (
 	"app/database/seeders"
 	"app/jobs"
 	"app/listeners"
+	"app/middleware/accesslog"
 	"app/models"
 	"app/policies"
 	"app/resources"
@@ -32,7 +33,9 @@ func Options() laravel.Options {
 			Health:   "/up",
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+			m.Proxies = []string{"*"}
 			m.Web.Append(auth.Session[models.User]{})
+			m.Web.Append(accesslog.Record{})
 
 			m.Web.Append(inertia.Middleware{
 				Share:          share,

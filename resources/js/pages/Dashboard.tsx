@@ -12,6 +12,7 @@ import {
     UserCheck,
     Users,
     Wallet,
+    type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -45,6 +46,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { RegisterNewPatientSheet } from '@/components/visits/register-new-patient-sheet';
 import { RegisterVisitSheet } from '@/components/visits/register-visit-sheet';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { ClinicMember, Patient, PatientSchedule, SharedProps } from '@/types';
@@ -81,6 +83,7 @@ interface LowStockPoint {
 interface DashboardProps {
     remainingRM: number;
     isRMFull: boolean;
+    isObgyn: boolean;
     completeProfile: boolean;
     stats: {
         patientsLast90Days: number;
@@ -143,9 +146,38 @@ function formatRupiah(value: number): string {
     return `Rp ${(value ?? 0).toLocaleString('id-ID')}`;
 }
 
+function KpiCard({
+    icon: Icon,
+    label,
+    value,
+    hint,
+}: {
+    icon: LucideIcon;
+    label: string;
+    value: string | number;
+    hint: string;
+}) {
+    return (
+        <Card
+            size="sm"
+            className="flex-row items-center gap-2.5 px-2.5 py-2 [--card-spacing:0px]"
+        >
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <Icon className="size-6" />
+            </div>
+            <div className="min-w-0 flex-1">
+                <p className="truncate text-[10px] font-medium text-muted-foreground">{label}</p>
+                <p className="truncate text-lg font-semibold leading-tight">{value}</p>
+                <p className="truncate text-[10px] text-muted-foreground">{hint}</p>
+            </div>
+        </Card>
+    );
+}
+
 export default function Dashboard({
     remainingRM,
     isRMFull,
+    isObgyn,
     completeProfile,
     stats,
     examQueue,
@@ -164,6 +196,7 @@ export default function Dashboard({
     const clinic = props.auth?.currentClinic;
 
     const [registerSheetOpen, setRegisterSheetOpen] = useState(false);
+    const [newPatientSheetOpen, setNewPatientSheetOpen] = useState(false);
 
     function handleCancelVisit(visitId: number) {
         if (!confirm('Apakah Anda yakin akan menghapus antrian ini?')) {
@@ -187,7 +220,7 @@ export default function Dashboard({
     }));
 
     return (
-        <AppLayout title="Beranda" breadcrumbs={[{ title: 'Beranda' }]}>
+        <AppLayout title="Beranda" breadcrumbs={[]}>
             <div className="space-y-6">
                 {/* Alerts Shadcn Default */}
                 {isRMFull && (
@@ -249,102 +282,72 @@ export default function Dashboard({
                             <Plus className="mr-1 size-4" />
                             Janjian
                         </Button>
-                        <Button size="sm" type="button" onClick={() => setRegisterSheetOpen(true)}>
+                        <Button
+                            size="sm"
+                            type="button"
+                            variant="outline"
+                            onClick={() => setRegisterSheetOpen(true)}
+                        >
                             <Plus className="mr-1 size-4" />
-                            Daftarkan Pasien
+                            Pasien Lama
+                        </Button>
+                        <Button size="sm" type="button" onClick={() => setNewPatientSheetOpen(true)}>
+                            <Plus className="mr-1 size-4" />
+                            Pasien Baru
                         </Button>
                     </div>
                 </div>
 
                 {/* 8 KPI Cards di Atas Card Antrian */}
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Pasien 3 Bulan Terakhir</CardTitle>
-                            <Users className="size-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-semibold">{stats.patientsLast90Days}</div>
-                            <p className="mt-1 text-xs text-muted-foreground">90 hari terakhir</p>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Pasien Hari Ini</CardTitle>
-                            <ClipboardList className="size-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-semibold">{stats.patientsToday}</div>
-                            <p className="mt-1 text-xs text-muted-foreground">Kunjungan hari ini</p>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Total Pendapatan Hari Ini</CardTitle>
-                            <Receipt className="size-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-semibold">{formatRupiah(stats.revenueToday)}</div>
-                            <p className="mt-1 text-xs text-muted-foreground">Invoice dibayar hari ini</p>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Total Pendapatan Bulan Ini</CardTitle>
-                            <Wallet className="size-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-semibold">{formatRupiah(stats.revenueMonth)}</div>
-                            <p className="mt-1 text-xs text-muted-foreground">Akumulasi bulan berjalan</p>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Pendapatan Farmasi Hari Ini</CardTitle>
-                            <Pill className="size-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-semibold">{formatRupiah(stats.pharmacyToday)}</div>
-                            <p className="mt-1 text-xs text-muted-foreground">Penjualan obat hari ini</p>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Pendapatan Farmasi Bulan Ini</CardTitle>
-                            <Pill className="size-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-semibold">{formatRupiah(stats.pharmacyMonth)}</div>
-                            <p className="mt-1 text-xs text-muted-foreground">Penjualan obat bulan ini</p>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Pendapatan Tindakan Hari Ini</CardTitle>
-                            <FileText className="size-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-semibold">{formatRupiah(stats.procedureToday)}</div>
-                            <p className="mt-1 text-xs text-muted-foreground">Tindakan medis hari ini</p>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Pendapatan Tindakan Bulan Ini</CardTitle>
-                            <FileText className="size-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-semibold">{formatRupiah(stats.procedureMonth)}</div>
-                            <p className="mt-1 text-xs text-muted-foreground">Tindakan medis bulan ini</p>
-                        </CardContent>
-                    </Card>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <KpiCard
+                        icon={Users}
+                        label="Pasien 3 Bulan Terakhir"
+                        value={stats.patientsLast90Days}
+                        hint="90 hari terakhir"
+                    />
+                    <KpiCard
+                        icon={ClipboardList}
+                        label="Pasien Hari Ini"
+                        value={stats.patientsToday}
+                        hint="Kunjungan hari ini"
+                    />
+                    <KpiCard
+                        icon={Receipt}
+                        label="Total Pendapatan Hari Ini"
+                        value={formatRupiah(stats.revenueToday)}
+                        hint="Invoice dibayar hari ini"
+                    />
+                    <KpiCard
+                        icon={Wallet}
+                        label="Total Pendapatan Bulan Ini"
+                        value={formatRupiah(stats.revenueMonth)}
+                        hint="Akumulasi bulan berjalan"
+                    />
+                    <KpiCard
+                        icon={Pill}
+                        label="Pendapatan Farmasi Hari Ini"
+                        value={formatRupiah(stats.pharmacyToday)}
+                        hint="Penjualan obat hari ini"
+                    />
+                    <KpiCard
+                        icon={Pill}
+                        label="Pendapatan Farmasi Bulan Ini"
+                        value={formatRupiah(stats.pharmacyMonth)}
+                        hint="Penjualan obat bulan ini"
+                    />
+                    <KpiCard
+                        icon={FileText}
+                        label="Pendapatan Tindakan Hari Ini"
+                        value={formatRupiah(stats.procedureToday)}
+                        hint="Tindakan medis hari ini"
+                    />
+                    <KpiCard
+                        icon={FileText}
+                        label="Pendapatan Tindakan Bulan Ini"
+                        value={formatRupiah(stats.procedureMonth)}
+                        hint="Tindakan medis bulan ini"
+                    />
                 </div>
 
                 {/* 4 Tabel Antrian & Pelayanan */}
@@ -422,6 +425,26 @@ export default function Dashboard({
                                     )}
                                 </TableBody>
                             </Table>
+                            {isObgyn && (
+                                <div className="flex flex-wrap gap-2 pt-3">
+                                    <Button
+                                        size="xs"
+                                        variant="outline"
+                                        nativeButton={false}
+                                        render={<Link href="/hpl/bulanan" />}
+                                    >
+                                        Pasien HPL Bulan ini
+                                    </Button>
+                                    <Button
+                                        size="xs"
+                                        variant="outline"
+                                        nativeButton={false}
+                                        render={<Link href="/hpl/mingguan" />}
+                                    >
+                                        Pasien HPL Minggu ini
+                                    </Button>
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
 
@@ -468,11 +491,7 @@ export default function Dashboard({
                                                         nativeButton={false}
                                                         render={
                                                             <Link
-                                                                href={
-                                                                    row.medical_record_id
-                                                                        ? `/medical-records/${row.medical_record_id}`
-                                                                        : '/visits?stage=pharmacy'
-                                                                }
+                                                                href={`/visits/${row.visit_id}/prescription`}
                                                             />
                                                         }
                                                     >
@@ -756,7 +775,9 @@ export default function Dashboard({
                                     <CalendarClock className="size-4 text-primary" />
                                     Pengingat Jadwal Kontrol Pasien
                                 </CardTitle>
-                                <CardDescription>Jadwal kontrol dalam 7 hari ke depan.</CardDescription>
+                                <CardDescription>
+                                    Jadwal kontrol yang sudah jatuh tempo dan belum diproses.
+                                </CardDescription>
                             </div>
                             <Button
                                 size="xs"
@@ -774,6 +795,7 @@ export default function Dashboard({
                                         <TableHead>Tanggal</TableHead>
                                         <TableHead>Pasien</TableHead>
                                         <TableHead>Agenda</TableHead>
+                                        <TableHead className="text-right">Aksi</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -784,6 +806,42 @@ export default function Dashboard({
                                             </TableCell>
                                             <TableCell>{sch.patient?.name ?? '-'}</TableCell>
                                             <TableCell className="text-muted-foreground">{sch.agenda}</TableCell>
+                                            <TableCell>
+                                                <div className="flex justify-end gap-2">
+                                                    <Button
+                                                        size="xs"
+                                                        variant="outline"
+                                                        onClick={() =>
+                                                            router.post(
+                                                                `/schedules/${sch.id}/queue`,
+                                                                {},
+                                                                { preserveScroll: true },
+                                                            )
+                                                        }
+                                                    >
+                                                        Tambahkan ke Antrian
+                                                    </Button>
+                                                    <Button
+                                                        size="xs"
+                                                        variant="ghost"
+                                                        onClick={() => {
+                                                            if (
+                                                                window.confirm(
+                                                                    'Batalkan jadwal kontrol ini?',
+                                                                )
+                                                            ) {
+                                                                router.patch(
+                                                                    `/schedules/${sch.id}`,
+                                                                    { status: 'cancelled' },
+                                                                    { preserveScroll: true },
+                                                                );
+                                                            }
+                                                        }}
+                                                    >
+                                                        Batalkan
+                                                    </Button>
+                                                </div>
+                                            </TableCell>
                                         </TableRow>
                                     ))}
                                 </TableBody>
@@ -797,6 +855,11 @@ export default function Dashboard({
                 open={registerSheetOpen}
                 onOpenChange={setRegisterSheetOpen}
                 patients={patients}
+                doctors={doctors}
+            />
+            <RegisterNewPatientSheet
+                open={newPatientSheetOpen}
+                onOpenChange={setNewPatientSheetOpen}
                 doctors={doctors}
             />
         </AppLayout>

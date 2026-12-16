@@ -50,13 +50,13 @@ func TestUsersCanUpdatePassword(t *testing.T) {
 	user := client.Create(factories.User)
 
 	client.ActingAs(&user).
-		From("/settings/password").
-		Put("/settings/password", url.Values{
+		From("/settings/security").
+		Put("/settings/security/password", url.Values{
 			"current_password":      {"password"},
 			"password":              {"new-secret-123"},
 			"password_confirmation": {"new-secret-123"},
 		}).
-		AssertRedirect("/settings/password")
+		AssertRedirect("/settings/security")
 
 	client.Post("/logout", nil)
 
