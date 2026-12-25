@@ -278,14 +278,18 @@ func importUsers(ctx context.Context, src *sql.DB, c *console.Console) (map[int6
 			pw = &passwordHash
 		}
 
+		// The legacy app never verified emails, so existing accounts start as verified.
+		verifiedAt := time.Now()
+
 		u := models.User{
-			Username:    usernamePtr,
-			Name:        cmpName(username, normEmail),
-			Email:       normEmail,
-			Password:    pw,
-			Role:        role,
-			SuspendedAt: suspendedAt,
-			LegacyID:    &legacyID,
+			Username:        usernamePtr,
+			Name:            cmpName(username, normEmail),
+			Email:           normEmail,
+			EmailVerifiedAt: &verifiedAt,
+			Password:        pw,
+			Role:            role,
+			SuspendedAt:     suspendedAt,
+			LegacyID:        &legacyID,
 		}
 		if err := model.Create(ctx, &u); err != nil {
 			return nil, fmt.Errorf("create user legacy_id=%d: %w", legacyID, err)
