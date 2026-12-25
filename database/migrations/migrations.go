@@ -22,4 +22,5 @@ var All = []db.Migration{
 	{Name: "2026_12_16_000014_create_access_histories_table", Run: createAccessHistoriesTable},
 	{Name: "2026_12_25_000015_create_regions_and_link_doctor_profiles", Run: createRegionsAndLinkDoctorProfiles},
 	{Name: "2026_12_25_000016_create_patient_diaries_table", Run: createPatientDiariesTable},
+	{Name: "2026_12_25_000017_store_drug_category_on_medications", Run: storeDrugCategoryOnMedications},
 }

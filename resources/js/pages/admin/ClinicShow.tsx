@@ -109,11 +109,11 @@ export default function AdminClinicShow({ clinic, recordsCount, doctors }: Clini
                                                         variant="outline"
                                                         nativeButton={false}
                                                         render={
-                                                            <a href={`/admin/users/${doctor.user_id}/records.csv`} />
+                                                            <a href={`/admin/users/${doctor.user_id}/records.xlsx`} />
                                                         }
                                                     >
                                                         <Download />
-                                                        RM (CSV)
+                                                        RM (Excel)
                                                     </Button>
                                                     <Button
                                                         size="xs"
@@ -121,12 +121,12 @@ export default function AdminClinicShow({ clinic, recordsCount, doctors }: Clini
                                                         nativeButton={false}
                                                         render={
                                                             <a
-                                                                href={`/admin/users/${doctor.user_id}/soap-templates.csv`}
+                                                                href={`/admin/users/${doctor.user_id}/soap-templates.xlsx`}
                                                             />
                                                         }
                                                     >
                                                         <Download />
-                                                        Template SOAP (CSV)
+                                                        Template SOAP (Excel)
                                                     </Button>
                                                 </div>
                                             </TableCell>

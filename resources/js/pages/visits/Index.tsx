@@ -112,16 +112,18 @@ export default function VisitsIndex({ visits, patients, members, statusCounts, f
                             Alur pelayanan pasien: Antri &rarr; Diperiksa &rarr; Farmasi &rarr; Kasir &rarr; Selesai.
                         </p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Button type="button" variant="outline" onClick={() => setRegisterSheetOpen(true)}>
-                            <Plus className="mr-1 size-4" />
-                            Pasien Lama
-                        </Button>
-                        <Button type="button" onClick={() => setNewPatientSheetOpen(true)}>
-                            <Plus className="mr-1 size-4" />
-                            Pasien Baru
-                        </Button>
-                    </div>
+                    {(filters.stage === 'queued' || filters.stage === 'all') && (
+                        <div className="flex flex-wrap gap-2">
+                            <Button type="button" variant="outline" onClick={() => setRegisterSheetOpen(true)}>
+                                <Plus className="mr-1 size-4" />
+                                Pasien Lama
+                            </Button>
+                            <Button type="button" onClick={() => setNewPatientSheetOpen(true)}>
+                                <Plus className="mr-1 size-4" />
+                                Pasien Baru
+                            </Button>
+                        </div>
+                    )}
                 </div>
 
                 <Card>

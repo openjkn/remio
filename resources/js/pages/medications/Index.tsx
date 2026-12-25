@@ -7,16 +7,22 @@ import { PaginationBar } from '@/components/common/pagination-bar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { AppLayout } from '@/layouts/app/app-layout';
-import type { DrugCategory, Medication, Paginated } from '@/types';
+import type { Medication, Paginated } from '@/types';
 
 interface MedicationsIndexProps {
     medications: Paginated<Medication>;
-    categories: DrugCategory[];
     filters: { q?: string };
 }
 
@@ -24,9 +30,9 @@ function dateValue(value: string | null | undefined): string {
     return value ? value.slice(0, 10) : '';
 }
 
-export default function MedicationsIndex({ medications, categories, filters }: MedicationsIndexProps) {
+export default function MedicationsIndex({ medications, filters }: MedicationsIndexProps) {
     const [q, setQ] = useState(filters.q ?? '');
-    const [sheetOpen, setSheetOpen] = useState(false);
+    const [dialogOpen, setDialogOpen] = useState(false);
     const [active, setActive] = useState<Medication | null>(null);
 
     function handleSearch(e: React.FormEvent) {
@@ -36,12 +42,12 @@ export default function MedicationsIndex({ medications, categories, filters }: M
 
     function openCreate() {
         setActive(null);
-        setSheetOpen(true);
+        setDialogOpen(true);
     }
 
     function openEdit(med: Medication) {
         setActive(med);
-        setSheetOpen(true);
+        setDialogOpen(true);
     }
 
     function handleDelete(med: Medication) {
@@ -113,7 +119,7 @@ export default function MedicationsIndex({ medications, categories, filters }: M
                                                 <TableCell className="font-medium">{med.brand_name}</TableCell>
                                                 <TableCell>{med.manufacturer || '-'}</TableCell>
                                                 <TableCell>{med.generic_name || '-'}</TableCell>
-                                                <TableCell>{med.category?.name ?? '-'}</TableCell>
+                                                <TableCell>{med.category || '-'}</TableCell>
                                                 <TableCell className="whitespace-nowrap text-xs">
                                                     {med.expires_at ? dateValue(med.expires_at) : '-'}
                                                 </TableCell>
@@ -175,27 +181,27 @@ export default function MedicationsIndex({ medications, categories, filters }: M
                 </Card>
             </div>
 
-            <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-                <SheetContent side="right" className="flex w-full flex-col overflow-hidden sm:max-w-2xl">
-                    <SheetHeader>
-                        <SheetTitle>{active ? 'Ubah Obat' : 'Obat Baru'}</SheetTitle>
-                        <SheetDescription>
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+                <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-4xl">
+                    <DialogHeader>
+                        <DialogTitle>{active ? 'Ubah Obat' : 'Obat Baru'}</DialogTitle>
+                        <DialogDescription>
                             {active
                                 ? 'Perbarui data obat. Perubahan stok tercatat sebagai penyesuaian.'
                                 : 'Catat obat baru beserta stok awal dan harga.'}
-                        </SheetDescription>
-                    </SheetHeader>
+                        </DialogDescription>
+                    </DialogHeader>
                     <Form
                         key={active ? `edit-${active.id}` : 'create'}
                         action={active ? `/medications/${active.id}` : '/medications'}
                         method={active ? 'patch' : 'post'}
                         resetOnSuccess={!active}
-                        onSuccess={() => setSheetOpen(false)}
+                        onSuccess={() => setDialogOpen(false)}
                         className="flex min-h-0 flex-1 flex-col"
                     >
                         {({ errors, processing }) => (
                             <>
-                                <div className="flex-1 space-y-4 overflow-y-auto px-4 pb-4">
+                                <div className="flex-1 space-y-4 overflow-y-auto p-1">
                                     <div className="grid gap-4 sm:grid-cols-2">
                                         <FormField label="Nama Merk" htmlFor="brand_name" error={errors.brand_name}>
                                             <Input
@@ -228,18 +234,10 @@ export default function MedicationsIndex({ medications, categories, filters }: M
                                             <Input
                                                 id="category"
                                                 name="category"
-                                                list="drug_categories"
                                                 required
                                                 maxLength={255}
-                                                autoComplete="off"
-                                                placeholder="Pilih atau ketik golongan baru"
-                                                defaultValue={active?.category?.name ?? ''}
+                                                defaultValue={active?.category ?? ''}
                                             />
-                                            <datalist id="drug_categories">
-                                                {categories.map((cat) => (
-                                                    <option key={cat.id} value={cat.name} />
-                                                ))}
-                                            </datalist>
                                         </FormField>
                                         <FormField label="Dosis" htmlFor="dosage" error={errors.dosage}>
                                             <Input
@@ -330,11 +328,11 @@ export default function MedicationsIndex({ medications, categories, filters }: M
                                         />
                                     </FormField>
                                 </div>
-                                <SheetFooter className="flex-row justify-end gap-2">
+                                <DialogFooter className="pt-4">
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        onClick={() => setSheetOpen(false)}
+                                        onClick={() => setDialogOpen(false)}
                                         disabled={processing}
                                     >
                                         Batal
@@ -342,12 +340,12 @@ export default function MedicationsIndex({ medications, categories, filters }: M
                                     <Button type="submit" disabled={processing}>
                                         {processing ? 'Menyimpan...' : active ? 'Simpan Perubahan' : 'Simpan Obat'}
                                     </Button>
-                                </SheetFooter>
+                                </DialogFooter>
                             </>
                         )}
                     </Form>
-                </SheetContent>
-            </Sheet>
+                </DialogContent>
+            </Dialog>
         </AppLayout>
     );
 }

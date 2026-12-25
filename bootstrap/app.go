@@ -27,6 +27,7 @@ import (
 
 func Options() laravel.Options {
 	return laravel.Options{
+		Errors: web.Errors{Render: translateValidationErrors},
 		Routes: laravel.Routes{
 			Web:      routes.Web,
 			API:      routes.API,

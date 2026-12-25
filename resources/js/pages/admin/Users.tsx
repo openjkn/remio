@@ -63,6 +63,11 @@ export default function AdminUsers({ users, clinics, filters }: UsersIndexProps)
         setSheetOpen(true);
     }
 
+    function handleVerify(user: User) {
+        if (!window.confirm(`Verifikasi email "${user.email}" secara manual?`)) return;
+        router.post(`/admin/users/${user.id}/verification`, {}, { preserveScroll: true });
+    }
+
     function handleDelete(user: User) {
         if (
             !window.confirm(
@@ -135,6 +140,11 @@ export default function AdminUsers({ users, clinics, filters }: UsersIndexProps)
                                                         ? 'Admin Platform'
                                                         : (roleLabels[user.clinic_role ?? ''] ?? 'Member')}
                                                 </Badge>
+                                                {!user.email_verified_at && (
+                                                    <Badge variant="secondary" className="ml-1.5">
+                                                        Belum verifikasi
+                                                    </Badge>
+                                                )}
                                                 {user.suspended_at && (
                                                     <Badge variant="destructive" className="ml-1.5">
                                                         Nonaktif
@@ -143,6 +153,15 @@ export default function AdminUsers({ users, clinics, filters }: UsersIndexProps)
                                             </TableCell>
                                             <TableCell className="text-right">
                                                 <div className="flex justify-end gap-1.5">
+                                                    {!user.email_verified_at && (
+                                                        <Button
+                                                            size="xs"
+                                                            variant="outline"
+                                                            onClick={() => handleVerify(user)}
+                                                        >
+                                                            Verifikasi
+                                                        </Button>
+                                                    )}
                                                     <Button
                                                         size="icon-xs"
                                                         variant="outline"

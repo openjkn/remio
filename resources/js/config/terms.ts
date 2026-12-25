@@ -1,4 +1,4 @@
-export const termsSections: { title: string; items: string[] }[] = [
+export const termsSections: { title: string; items: (string | string[])[] }[] = [
     {
         title: '1. Hubungan Anda',
         items: [
@@ -14,11 +14,15 @@ export const termsSections: { title: string; items: string[] }[] = [
         items: [
             'Untuk menggunakan Layanan, Anda wajib terlebih dahulu menyetujui Persyaratan. Anda tidak dapat menggunakan Layanan jika Anda tidak menyetujui dan menerima Persyaratan.',
             'Anda dapat menyetujui Persyaratan dengan cara berikut:',
-            '1Mengklik untuk menerima atau menyetujui Persyaratan, dimana pilihan ini disediakan untuk Anda oleh Kami dalam antarmuka pengguna untuk setiap Layanan; atau',
-            '2Dengan menggunakan Layanan. Dalam hal ini, Anda memahami dan menyetujui bahwa Kami akan menganggap penggunaan Layanan sebagaimana penerimaan Persyaratan dari titik itu dan seterusnya.',
+            [
+                'Mengklik untuk menerima atau menyetujui Persyaratan, dimana pilihan ini disediakan untuk Anda oleh Kami dalam antarmuka pengguna untuk setiap Layanan; atau',
+                'Dengan menggunakan Layanan. Dalam hal ini, Anda memahami dan menyetujui bahwa Kami akan menganggap penggunaan Layanan sebagaimana penerimaan Persyaratan dari titik itu dan seterusnya.',
+            ],
             'Anda mungkin tidak dianggap menggunakan Layanan dan dianggap tidak menerima Persyaratan jika:',
-            '1Anda tidak patut secara hukum untuk membuat suatu kesepakatan atau perjanjian yang mengikat Kami, atau',
-            '2Anda adalah orang yang dilarang menerima Layanan berdasarkan undang-undang negara Republik Indonesia atau negara-negara lain termasuk negara di mana Anda tinggal atau di mana Anda menggunakan Layanan ini.',
+            [
+                'Anda tidak patut secara hukum untuk membuat suatu kesepakatan atau perjanjian yang mengikat Kami, atau',
+                'Anda adalah orang yang dilarang menerima Layanan berdasarkan undang-undang negara Republik Indonesia atau negara-negara lain termasuk negara di mana Anda tinggal atau di mana Anda menggunakan Layanan ini.',
+            ],
             'Sebelum Anda melanjutkan, Anda disarankan untuk mencetak atau menyimpan salinan lokal Ketentuan Umum untuk keperluan dokumentasi Anda.',
         ],
     },

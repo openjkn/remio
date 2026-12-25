@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
+import { formatAge } from '@/lib/utils';
 import type { MedicalRecord, Medication, Patient, Procedure, Visit } from '@/types';
 
 interface BillLine {
@@ -161,6 +162,10 @@ export default function InvoicesCreate({ procedures, visits, selectedVisit = nul
                                 <p>
                                     <span className="text-muted-foreground">Nama: </span>
                                     {bill.patient?.name ?? selectedVisit.patient?.name ?? '-'}
+                                </p>
+                                <p>
+                                    <span className="text-muted-foreground">Usia: </span>
+                                    {formatAge(bill.patient?.birth_date)}
                                 </p>
                                 <p>
                                     <span className="text-muted-foreground">Alamat: </span>

@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"bytes"
 	"fmt"
 	"html"
 	"regexp"
@@ -14,6 +15,7 @@ import (
 
 	"app/models"
 	"app/policies"
+	"app/services"
 )
 
 var (
@@ -47,7 +49,7 @@ func ExportDoctorRecords(r *web.Request) *web.Response {
 		})
 	}
 
-	return tabSeparated(fmt.Sprintf("dokter_%d_rm.csv", doctor.ID), rows)
+	return spreadsheet(fmt.Sprintf("dokter_%d_rm.xlsx", doctor.ID), rows)
 }
 
 func ExportDoctorTemplates(r *web.Request) *web.Response {
@@ -75,18 +77,16 @@ func ExportDoctorTemplates(r *web.Request) *web.Response {
 		})
 	}
 
-	return tabSeparated(fmt.Sprintf("dokter_%d_template_soap.csv", doctor.ID), rows)
+	return spreadsheet(fmt.Sprintf("dokter_%d_template_soap.xlsx", doctor.ID), rows)
 }
 
-// tabSeparated keeps the unquoted, tab-delimited layout of the legacy export.
-// plainText already removed every tab and line break from the cells.
-func tabSeparated(name string, rows [][]string) *web.Response {
-	lines := make([]string, 0, len(rows))
-	for _, row := range rows {
-		lines = append(lines, strings.Join(row, "\t"))
+func spreadsheet(name string, rows [][]string) *web.Response {
+	workbook, err := services.XLSX(rows)
+	if err != nil {
+		return web.Fail(err)
 	}
 
-	return web.Attachment(name, strings.NewReader(strings.Join(lines, "\n")+"\n"))
+	return web.Attachment(name, bytes.NewReader(workbook))
 }
 
 func plainText(value *string) string {

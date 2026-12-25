@@ -3,8 +3,10 @@ package admin
 import (
 	"context"
 	"strings"
+	"time"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -69,19 +71,24 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	clinics, err := model.Query[models.Clinic]().OrderByDesc("id").Limit(30).Get(r)
+	now := date.Now(r)
+	since := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location()).AddDate(0, -11, 0)
+	monthlyRecords, err := monthlyTotals(r, "medical_records", since)
 	if err != nil {
 		return web.Fail(err)
 	}
-	announcements, err := model.Query[models.Announcement]().OrderByDesc("id").Limit(20).Get(r)
+	monthlyUsers, err := monthlyTotals(r, "users", since)
 	if err != nil {
 		return web.Fail(err)
 	}
-	diagnoses, err := model.Query[models.Diagnosis]().OrderBy("code").Limit(30).Get(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-	specialists, err := model.Query[models.Specialist]().OrderBy("name").Get(r)
+	quotas, err := db.Select[ClinicQuota](r,
+		`SELECT c.id, c.name, c.max_rm, COUNT(m.id) AS used
+		 FROM clinics c
+		 LEFT JOIN medical_records m ON m.clinic_id = c.id
+		 GROUP BY c.id, c.name, c.max_rm
+		 ORDER BY c.max_rm - COUNT(m.id), c.id
+		 LIMIT 8`,
+	)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -92,11 +99,48 @@ func Index(r *web.Request) *web.Response {
 			"clinics":  clinicsCount,
 			"patients": patientsCount,
 		},
-		"clinics":       clinics,
-		"announcements": announcements,
-		"diagnoses":     diagnoses,
-		"specialists":   specialists,
+		"monthlyRecords": monthlyRecords,
+		"monthlyUsers":   monthlyUsers,
+		"clinicQuotas":   quotas,
 	})
+}
+
+type ClinicQuota struct {
+	ID    int64  `json:"id" db:"id"`
+	Name  string `json:"name" db:"name"`
+	MaxRM int64  `json:"max_rm" db:"max_rm"`
+	Used  int64  `json:"used" db:"used"`
+}
+
+type MonthlyTotal struct {
+	Month string `json:"month" db:"month"`
+	Total int64  `json:"total" db:"total"`
+}
+
+// monthlyTotals counts the rows created in each of the twelve months from since,
+// including the months without any. The table name is never user input.
+func monthlyTotals(ctx context.Context, table string, since time.Time) ([]MonthlyTotal, error) {
+	rows, err := db.Select[MonthlyTotal](ctx,
+		"SELECT TO_CHAR(created_at, 'YYYY-MM') AS month, COUNT(*) AS total FROM "+table+
+			" WHERE created_at >= ? GROUP BY 1",
+		since,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	totals := make(map[string]int64, len(rows))
+	for _, row := range rows {
+		totals[row.Month] = row.Total
+	}
+
+	months := make([]MonthlyTotal, 12)
+	for i := range months {
+		month := since.AddDate(0, i, 0).Format("2006-01")
+		months[i] = MonthlyTotal{Month: month, Total: totals[month]}
+	}
+
+	return months, nil
 }
 
 func Topup(r *web.Request) *web.Response {

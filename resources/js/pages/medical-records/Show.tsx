@@ -1,12 +1,12 @@
-import { Form, Link, router, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
-import { FileText, Lock, Pencil, Printer, Trash2, Unlock, Upload } from 'lucide-react';
+import { FileText, Lock, Pencil, Trash2, Unlock } from 'lucide-react';
 
+import { AttachmentDropzone } from '@/components/medical-records/attachment-dropzone';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
 import type { MedicalRecord, SharedProps } from '@/types';
@@ -92,7 +92,7 @@ export default function MedicalRecordsShow({
                         </div>
                         <p className="text-sm text-muted-foreground">
                             Pemeriksa: {record.doctor?.name ?? '-'} &middot; Tanggal Periksa:{' '}
-                            {formatDate(record.created_at)}
+                            <strong className="font-semibold text-foreground">{formatDate(record.created_at)}</strong>
                         </p>
                     </div>
 
@@ -213,6 +213,36 @@ export default function MedicalRecordsShow({
                         </Card>
 
                         <Card>
+                            <CardContent className="space-y-4 pt-6">
+                                <div className="grid grid-cols-3 gap-3 text-center">
+                                    {[
+                                        ['TD', record.blood_pressure || '-'],
+                                        ['Nadi', record.heart_rate ? `${record.heart_rate} x/min` : '-'],
+                                        [
+                                            'Resp Rate',
+                                            record.respiratory_rate ? `${record.respiratory_rate} x/min` : '-',
+                                        ],
+                                        ['Suhu', record.temperature ? `${record.temperature} °C` : '-'],
+                                        ['BB', record.weight_kg ? `${record.weight_kg} kg` : '-'],
+                                        ['TB', record.height_cm ? `${record.height_cm} cm` : '-'],
+                                        ['BMI', record.bmi ?? '-'],
+                                    ].map(([label, value]) => (
+                                        <div key={String(label)}>
+                                            <p className="text-base font-semibold">{value}</p>
+                                            <p className="text-xs text-muted-foreground">{label}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="border-t pt-3">
+                                    <p className="text-sm font-semibold">Keluhan Utama</p>
+                                    <p className="whitespace-pre-wrap text-sm text-muted-foreground">
+                                        {record.chief_complaint || '-'}
+                                    </p>
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        <Card>
                             <CardHeader className="pb-2">
                                 <CardTitle className="text-sm">Unduh / Cetak Berkas</CardTitle>
                             </CardHeader>
@@ -222,20 +252,20 @@ export default function MedicalRecordsShow({
                                     variant="outline"
                                     className="w-full justify-start"
                                     nativeButton={false}
-                                    render={<Link href={`/medical-records/${record.id}/print`} />}
+                                    render={<Link href={`/medical-records/${record.id}/prescription`} />}
                                 >
                                     <FileText />
-                                    Unduh Rekam Medis
+                                    Cetak Resep
                                 </Button>
                                 <Button
                                     size="sm"
                                     variant="outline"
                                     className="w-full justify-start"
                                     nativeButton={false}
-                                    render={<Link href={`/medical-records/${record.id}/prescription`} />}
+                                    render={<Link href={`/medical-records/${record.id}/print`} />}
                                 >
                                     <FileText />
-                                    Cetak Resep
+                                    Rekam Medis
                                 </Button>
                                 {record.patient && (
                                     <Button
@@ -271,34 +301,6 @@ export default function MedicalRecordsShow({
                     </div>
 
                     <div className="space-y-4">
-                        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                            {[
-                                ['TD', record.blood_pressure || '-'],
-                                ['Nadi', record.heart_rate ? `${record.heart_rate} x/min` : '-'],
-                                ['Resp Rate', record.respiratory_rate ? `${record.respiratory_rate} x/min` : '-'],
-                                ['Suhu', record.temperature ? `${record.temperature} °C` : '-'],
-                                ['BB', record.weight_kg ? `${record.weight_kg} kg` : '-'],
-                                ['TB', record.height_cm ? `${record.height_cm} cm` : '-'],
-                                ['BMI', record.bmi ?? '-'],
-                            ].map(([label, value]) => (
-                                <Card key={String(label)}>
-                                    <CardContent className="pt-4">
-                                        <p className="text-xs text-muted-foreground">{label}</p>
-                                        <p className="text-base font-semibold">{value}</p>
-                                    </CardContent>
-                                </Card>
-                            ))}
-                        </div>
-
-                        <Card>
-                            <CardHeader className="pb-2">
-                                <CardTitle className="text-base">Keluhan Utama</CardTitle>
-                            </CardHeader>
-                            <CardContent className="whitespace-pre-wrap text-sm">
-                                {record.chief_complaint || '-'}
-                            </CardContent>
-                        </Card>
-
                         <Card>
                             <CardHeader>
                                 <CardTitle className="text-base">Rekam Medis (SOAP)</CardTitle>
@@ -536,26 +538,7 @@ export default function MedicalRecordsShow({
                                 <CardDescription>Unggah hasil penunjang (maksimal 2 MB per file).</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-3">
-                                {!record.locked && (
-                                    <Form
-                                        action={`/medical-records/${record.id}/attachments`}
-                                        method="post"
-                                        resetOnSuccess
-                                        className="flex flex-wrap items-center gap-2"
-                                    >
-                                        <Input
-                                            type="file"
-                                            name="file"
-                                            required
-                                            accept=".jpeg,.jpg,.gif,.png,.bmp,.pdf,.xls,.xlsx,.csv,.doc,.docx,.txt,.rtf"
-                                            className="max-w-sm"
-                                        />
-                                        <Button type="submit" size="sm">
-                                            <Upload className="mr-1 size-4" />
-                                            Unggah
-                                        </Button>
-                                    </Form>
-                                )}
+                                {!record.locked && <AttachmentDropzone recordId={record.id} />}
                                 {(record.attachments ?? []).length === 0 ? (
                                     <p className="text-sm text-muted-foreground">Belum ada file penunjang.</p>
                                 ) : (
@@ -592,27 +575,6 @@ export default function MedicalRecordsShow({
                                         ))}
                                     </div>
                                 )}
-                            </CardContent>
-                        </Card>
-
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="text-base">Cetak Surat Medis</CardTitle>
-                                <CardDescription>Pilih jenis surat keterangan medis untuk dicetak.</CardDescription>
-                            </CardHeader>
-                            <CardContent className="flex flex-wrap gap-2">
-                                {letters.map((item) => (
-                                    <Button
-                                        key={item.slug}
-                                        size="sm"
-                                        variant="outline"
-                                        nativeButton={false}
-                                        render={<Link href={`/medical-records/${record.id}/letters/${item.slug}`} />}
-                                    >
-                                        <Printer />
-                                        {item.label}
-                                    </Button>
-                                ))}
                             </CardContent>
                         </Card>
                     </div>

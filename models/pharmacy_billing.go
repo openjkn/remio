@@ -24,7 +24,7 @@ type DrugCategory struct {
 type Medication struct {
 	ID            int64      `json:"id"`
 	ClinicID      int64      `json:"clinic_id"`
-	CategoryID    *int64     `json:"category_id"`
+	Category      *string    `json:"category"`
 	BrandName     string     `json:"brand_name"`
 	GenericName   *string    `json:"generic_name"`
 	Manufacturer  *string    `json:"manufacturer"`
@@ -39,8 +39,6 @@ type Medication struct {
 	LegacyID      *int64     `json:"-"`
 	CreatedAt     time.Time  `json:"created_at"`
 	UpdatedAt     time.Time  `json:"updated_at"`
-
-	Category *DrugCategory `json:"category,omitzero" model:"belongs_to"`
 }
 
 type MedicationStockLog struct {

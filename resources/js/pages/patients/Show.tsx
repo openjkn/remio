@@ -1,5 +1,5 @@
 import { Form, Link, router } from '@inertiajs/react';
-import { BookOpen, CalendarPlus, IdCard, Pencil, Printer, Trash2 } from 'lucide-react';
+import { ArrowLeft, BookOpen, CalendarPlus, IdCard, Pencil, Printer, Trash2 } from 'lucide-react';
 
 import { FormField } from '@/components/common/form-field';
 import {
@@ -26,6 +26,12 @@ interface PatientsShowProps {
     schedules: PatientSchedule[];
     records: MedicalRecord[];
 }
+
+const scheduleStatusLabels: Record<string, string> = {
+    scheduled: 'Terjadwal',
+    completed: 'Selesai',
+    cancelled: 'Dibatalkan',
+};
 
 export default function PatientsShow({ patient, schedules, records }: PatientsShowProps) {
     return (
@@ -55,6 +61,10 @@ export default function PatientsShow({ patient, schedules, records }: PatientsSh
                         </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/patients" />}>
+                            <ArrowLeft />
+                            Kembali
+                        </Button>
                         <Button
                             variant="outline"
                             size="sm"
@@ -255,9 +265,7 @@ export default function PatientsShow({ patient, schedules, records }: PatientsSh
                                             {s.notes ? ` · ${s.notes}` : ''}
                                         </p>
                                     </div>
-                                    <Badge variant="outline" className="capitalize">
-                                        {s.status}
-                                    </Badge>
+                                    <Badge variant="outline">{scheduleStatusLabels[s.status] ?? s.status}</Badge>
                                 </div>
                             ))
                         )}

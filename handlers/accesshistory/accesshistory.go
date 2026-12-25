@@ -37,7 +37,7 @@ func Index(r *web.Request) *web.Response {
 		})
 	}
 
-	histories, err := query.Paginate(r, r.Page(50))
+	histories, err := query.Paginate(r, r.Page(20))
 	if err != nil {
 		return web.Fail(err)
 	}

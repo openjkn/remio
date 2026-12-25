@@ -125,14 +125,14 @@ func importDiagnoses(ctx context.Context, src *sql.DB, c *console.Console) error
 	return rows.Err()
 }
 
-func importDrugCategories(ctx context.Context, src *sql.DB) (map[string]int64, error) {
+func importDrugCategories(ctx context.Context, src *sql.DB) error {
 	type categoryRow struct {
 		ID   int64  `db:"id"`
 		Name string `db:"name"`
 	}
 	categories, err := db.Select[categoryRow](ctx, "SELECT id, name FROM drug_categories")
 	if err != nil {
-		return nil, err
+		return err
 	}
 	byName := make(map[string]int64, len(categories))
 	for _, category := range categories {
@@ -153,51 +153,21 @@ func importDrugCategories(ctx context.Context, src *sql.DB) (map[string]int64, e
 		return nil
 	}
 
-	names := make(map[string]bool)
 	rows, err := src.QueryContext(ctx, "SELECT nama FROM golongan_obat")
-	if err == nil {
-		for rows.Next() {
-			var name sql.NullString
-			if err := rows.Scan(&name); err != nil {
-				rows.Close()
-				return nil, err
-			}
-			if trimmed := strings.TrimSpace(name.String); trimmed != "" {
-				names[trimmed] = true
-			}
-		}
-		if err := rows.Err(); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		rows.Close()
-	}
-	rows, err = src.QueryContext(ctx, "SELECT DISTINCT golongan FROM obat WHERE golongan IS NOT NULL AND golongan <> ''")
 	if err != nil {
-		return nil, err
+		return fmt.Errorf("query drug categories: %w", err)
 	}
+	defer rows.Close()
 	for rows.Next() {
 		var name sql.NullString
 		if err := rows.Scan(&name); err != nil {
-			rows.Close()
-			return nil, err
+			return err
 		}
-		if trimmed := strings.TrimSpace(name.String); trimmed != "" {
-			names[trimmed] = true
-		}
-	}
-	if err := rows.Err(); err != nil {
-		rows.Close()
-		return nil, err
-	}
-	rows.Close()
-
-	for name := range names {
-		if err := addName(name); err != nil {
-			return nil, fmt.Errorf("create drug category %q: %w", name, err)
+		if err := addName(name.String); err != nil {
+			return fmt.Errorf("create drug category %q: %w", name.String, err)
 		}
 	}
-	return byName, nil
+	return rows.Err()
 }
 
 func importMedications(ctx context.Context, src *sql.DB, clinicMap map[int64]int64, c *console.Console) (map[int64]int64, map[int64]int64, error) {
@@ -217,8 +187,7 @@ func importMedications(ctx context.Context, src *sql.DB, clinicMap map[int64]int
 		clinicByMed[ref.ID] = ref.ClinicID
 	}
 
-	categories, err := importDrugCategories(ctx, src)
-	if err != nil {
+	if err := importDrugCategories(ctx, src); err != nil {
 		return nil, nil, err
 	}
 
@@ -261,6 +230,7 @@ func importMedications(ctx context.Context, src *sql.DB, clinicMap map[int64]int
 		}
 		med := models.Medication{
 			ClinicID:      clinicID,
+			Category:      legacyString(cat),
 			BrandName:     brandName,
 			GenericName:   legacyString(generic),
 			Manufacturer:  legacyString(manufacturer),
@@ -273,9 +243,6 @@ func importMedications(ctx context.Context, src *sql.DB, clinicMap map[int64]int
 			PurchasedAt:   parseLegacyDate(purchasedAt.String),
 			ExpiresAt:     parseLegacyDate(expiresAt.String),
 			LegacyID:      &legacyID,
-		}
-		if categoryID, ok := categories[strings.ToLower(strings.TrimSpace(cat.String))]; ok && categoryID > 0 {
-			med.CategoryID = &categoryID
 		}
 		if err := model.Create(ctx, &med); err != nil {
 			return nil, nil, fmt.Errorf("create medication %d: %w", legacyID, err)

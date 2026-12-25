@@ -18,9 +18,23 @@ export default function Terms() {
                     <section key={section.title} className="space-y-3">
                         <h2 className="text-lg font-semibold">{section.title}</h2>
                         <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
-                            {section.items.map((item) => (
-                                <li key={item}>{item}</li>
-                            ))}
+                            {section.items.map((item, index) => {
+                                if (Array.isArray(item)) return null;
+                                const next = section.items[index + 1];
+
+                                return (
+                                    <li key={item}>
+                                        {item}
+                                        {Array.isArray(next) && (
+                                            <ul className="mt-2 list-disc space-y-2 pl-5">
+                                                {next.map((sub) => (
+                                                    <li key={sub}>{sub}</li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                    </li>
+                                );
+                            })}
                         </ol>
                     </section>
                 ))}

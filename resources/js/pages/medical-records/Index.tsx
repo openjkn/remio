@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { Eye, FileText, Lock, Pencil, Pill, Search, Trash2, Upload } from 'lucide-react';
+import { Download, Eye, FileText, Lock, Pencil, Pill, Search, Trash2, Upload } from 'lucide-react';
 import { useState } from 'react';
 
 import { FormField } from '@/components/common/form-field';
@@ -7,6 +7,14 @@ import { PaginationBar } from '@/components/common/pagination-bar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
@@ -46,6 +54,7 @@ export default function MedicalRecordsIndex({
     const [date, setDate] = useState(filters.date ?? '');
     const [dateStart, setDateStart] = useState(defaultBackupStartYMD());
     const [dateEnd, setDateEnd] = useState(todayYMD());
+    const [backupOpen, setBackupOpen] = useState(false);
 
     function handleSearch(e: React.FormEvent) {
         e.preventDefault();
@@ -94,9 +103,15 @@ export default function MedicalRecordsIndex({
     return (
         <AppLayout title="Rekam Medis" breadcrumbs={[{ title: 'Rekam Medis' }]}>
             <div className="space-y-6">
-                <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">Rekam Medis</h1>
-                    <p className="text-sm text-muted-foreground">Catatan pemeriksaan SOAP dan diagnosis pasien.</p>
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h1 className="text-2xl font-semibold tracking-tight">Rekam Medis</h1>
+                        <p className="text-sm text-muted-foreground">Catatan pemeriksaan SOAP dan diagnosis pasien.</p>
+                    </div>
+                    <Button type="button" variant="outline" onClick={() => setBackupOpen(true)}>
+                        <Download />
+                        Backup Rekam Medis
+                    </Button>
                 </div>
 
                 <Card>
@@ -249,13 +264,16 @@ export default function MedicalRecordsIndex({
                         />
                     </CardContent>
                 </Card>
+            </div>
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-base">Backup Rekam Medis</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <form onSubmit={handleBackup} className="flex flex-wrap items-end gap-3">
+            <Dialog open={backupOpen} onOpenChange={setBackupOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Backup Rekam Medis</DialogTitle>
+                        <DialogDescription>Rentang tanggal maksimal 2 bulan.</DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={handleBackup} className="space-y-6">
+                        <div className="grid grid-cols-2 gap-3">
                             <FormField label="Dari" htmlFor="date_start">
                                 <Input
                                     id="date_start"
@@ -274,11 +292,13 @@ export default function MedicalRecordsIndex({
                                     onChange={(e) => setDateEnd(e.target.value)}
                                 />
                             </FormField>
+                        </div>
+                        <DialogFooter>
                             <Button type="submit">Backup Rekam Medis</Button>
-                        </form>
-                    </CardContent>
-                </Card>
-            </div>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </AppLayout>
     );
 }

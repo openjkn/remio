@@ -44,6 +44,7 @@ import (
 	"app/handlers/soaptemplates"
 	"app/handlers/sociallogin"
 	"app/handlers/terms"
+	"app/handlers/userverifications"
 	"app/handlers/verification"
 	"app/handlers/visitqueues"
 	"app/handlers/visits"
@@ -162,6 +163,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Post("/admin/users", admin.StoreUser).Name("admin.users.store")
 		route.Patch("/admin/users/{user}", admin.UpdateUser).Name("admin.users.update")
 		route.Delete("/admin/users/{user}", admin.DestroyUser).Name("admin.users.destroy")
+		route.Post("/admin/users/{user}/verification", userverifications.Store).Name("admin.users.verification.store")
 
 		route.Get("/admin/diagnoses", admin.Diagnoses).Name("admin.diagnoses.index")
 		route.Post("/admin/diagnoses", admin.CreateDiagnosis).Name("admin.diagnoses.store")
@@ -180,8 +182,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 		route.Post("/admin/doctors/{doctor}/simulation", simulations.Store).Name("simulation.store")
 		route.Delete("/simulation", simulations.Destroy).Name("simulation.destroy")
-		route.Get("/admin/users/{user}/records.csv", admin.ExportDoctorRecords).Name("admin.users.records.export")
-		route.Get("/admin/users/{user}/soap-templates.csv", admin.ExportDoctorTemplates).Name("admin.users.templates.export")
+		route.Get("/admin/users/{user}/records.xlsx", admin.ExportDoctorRecords).Name("admin.users.records.export")
+		route.Get("/admin/users/{user}/soap-templates.xlsx", admin.ExportDoctorTemplates).Name("admin.users.templates.export")
 
 		route.Get("/admin/duplicate-records", admin.DuplicateRecords).Name("admin.duplicate-records.index")
 		route.Delete("/admin/duplicate-records", admin.DestroyDuplicateRecords).Name("admin.duplicate-records.destroy")
@@ -214,6 +216,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 		route.Get("/doctors", doctors.Index).Name("doctors.index")
 		route.Post("/doctors", doctors.Store).Name("doctors.store")
+		route.Patch("/doctors/{member}", doctors.Update).Name("doctors.update")
 		route.Delete("/doctors/{member}", doctors.Destroy).Name("doctors.destroy")
 
 		route.Get("/settings/profile", profile.Edit).Name("profile.edit")

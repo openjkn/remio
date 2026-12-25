@@ -231,7 +231,6 @@ export interface MedicalRecord {
 export interface Medication {
     id: number;
     clinic_id: number;
-    category_id?: number | null;
     brand_name: string;
     generic_name: string | null;
     manufacturer: string | null;
@@ -243,7 +242,7 @@ export interface Medication {
     stock: number;
     purchased_at?: string | null;
     expires_at: string | null;
-    category?: DrugCategory;
+    category: string | null;
 }
 
 export interface MedicationStockLog {

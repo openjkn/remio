@@ -2,8 +2,6 @@ package medications
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -75,21 +73,14 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	medications, err := query.
-		With("category").
 		OrderBy("brand_name").
 		Paginate(r, r.Page(20))
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	categories, err := model.Query[models.DrugCategory]().OrderBy("name").Get(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
 	return inertia.Render("medications/Index", inertia.Props{
 		"medications": medications.WithQueryString(),
-		"categories":  categories,
 		"filters":     filters,
 	})
 }
@@ -109,14 +100,9 @@ func Store(r *web.Request) *web.Response {
 	if invalid != nil {
 		return invalid
 	}
-	categoryID, err := resolveCategory(r, form.Category)
-	if err != nil {
-		return web.Fail(err)
-	}
-
 	med := models.Medication{
 		ClinicID:      *user.CurrentClinicID,
-		CategoryID:    categoryID,
+		Category:      optStr(form.Category),
 		BrandName:     strings.TrimSpace(form.BrandName),
 		GenericName:   optStr(form.GenericName),
 		Manufacturer:  optStr(form.Manufacturer),
@@ -156,11 +142,6 @@ func Update(r *web.Request) *web.Response {
 	if invalid != nil {
 		return invalid
 	}
-	categoryID, err := resolveCategory(r, form.Category)
-	if err != nil {
-		return web.Fail(err)
-	}
-
 	user := models.CurrentUser(r)
 	err = db.Transaction(r, func(ctx context.Context) error {
 		if form.Stock != med.Stock {
@@ -188,7 +169,7 @@ func Update(r *web.Request) *web.Response {
 		}
 
 		return model.Update(ctx, &med, db.Values{
-			"category_id":   categoryID,
+			"category":      optStr(form.Category),
 			"brand_name":    strings.TrimSpace(form.BrandName),
 			"generic_name":  optStr(form.GenericName),
 			"manufacturer":  optStr(form.Manufacturer),
@@ -278,27 +259,6 @@ func parseMedicationDates(r *web.Request, form MedicationForm) (*time.Time, *tim
 		expiresAt = &t
 	}
 	return purchasedAt, expiresAt, nil
-}
-
-// resolveCategory lets clinics type any drug category, reusing the shared list
-// when the name already exists.
-func resolveCategory(ctx context.Context, name string) (*int64, error) {
-	name = strings.TrimSpace(name)
-	if name == "" {
-		return nil, nil
-	}
-	category, err := model.Query[models.DrugCategory]().
-		WhereRaw("LOWER(name) = LOWER(?)", name).
-		OrderByRaw("name = ? DESC", name).
-		First(ctx)
-	if errors.Is(err, sql.ErrNoRows) {
-		category = models.DrugCategory{Name: name}
-		err = model.Create(ctx, &category)
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &category.ID, nil
 }
 
 func optStr(s string) *string {

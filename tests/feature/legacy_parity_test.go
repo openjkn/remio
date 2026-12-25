@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"fmt"
+	"net/http"
 	"net/url"
 	"strings"
 	"testing"
@@ -175,14 +176,11 @@ func TestAdminClinicDetailExportAndReset(t *testing.T) {
 	client.ActingAs(&doctor).Get(detail).AssertForbidden()
 	client.ActingAs(&admin).Get(detail).AssertOK().AssertInertia("admin/ClinicShow")
 
-	export := fmt.Sprintf("/admin/users/%d/records.csv", doctor.ID)
+	export := fmt.Sprintf("/admin/users/%d/records.xlsx", doctor.ID)
 	client.ActingAs(&doctor).Get(export).AssertForbidden()
 	client.ActingAs(&admin).Get(export).AssertOK().
-		AssertHeaderContains("Content-Disposition", fmt.Sprintf("dokter_%d_rm.csv", doctor.ID)).
-		AssertSee("no\tS\tO\tA\tP\twaktu").
-		AssertSee("1\tDemam & batuk\t")
-	client.ActingAs(&admin).Get(fmt.Sprintf("/admin/users/%d/soap-templates.csv", doctor.ID)).
-		AssertOK().AssertSee("no\tnama\tS\tO\tA\tP")
+		AssertHeaderContains("Content-Disposition", fmt.Sprintf("dokter_%d_rm.xlsx", doctor.ID))
+	client.ActingAs(&admin).Get(fmt.Sprintf("/admin/users/%d/soap-templates.xlsx", doctor.ID)).AssertOK()
 
 	// RM Ganda removes only what was selected.
 	client.ActingAs(&admin).Get("/admin/duplicate-records").AssertOK().AssertInertia("admin/DuplicateRecords")
@@ -378,7 +376,7 @@ func TestColleaguesNotesAreHiddenFromPatientHistory(t *testing.T) {
 	}
 }
 
-func TestMedicationCategoriesCanBeTyped(t *testing.T) {
+func TestMedicationCategoriesAreFreeText(t *testing.T) {
 	client := tests.New(t)
 	owner := client.Create(factories.User)
 	if _, err := actions.CreateClinicForUser(client.Context(), &owner, "Klinik Golongan"); err != nil {
@@ -393,14 +391,15 @@ func TestMedicationCategoriesCanBeTyped(t *testing.T) {
 	form.Set("category", "golongan baru")
 	client.ActingAs(&owner).From("/medications").Post("/medications", form).AssertRedirect("/medications")
 
-	categories, err := model.Query[models.DrugCategory]().WhereRaw("LOWER(name) = 'golongan baru'").Count(client.Context())
+	client.AssertDatabaseHas("medications", db.Values{"brand_name": "Obat A", "category": "Golongan Baru"})
+	client.AssertDatabaseHas("medications", db.Values{"brand_name": "Obat B", "category": "golongan baru"})
+	categories, err := model.Query[models.DrugCategory]().Count(client.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if categories != 1 {
-		t.Errorf("expected one shared category, got %d", categories)
+	if categories != 0 {
+		t.Errorf("typed categories must stay out of the master list, got %d", categories)
 	}
-	client.AssertDatabaseHas("medications", db.Values{"brand_name": "Obat B"})
 }
 
 func TestQueuesKeepUnfinishedVisitsFromPreviousDays(t *testing.T) {
@@ -460,4 +459,71 @@ func TestEditingARecordKeepsOtherSpecialtyData(t *testing.T) {
 	if record.SpecialtyType != models.SpecialtyObgyn || record.SpecialtyData["hpth"] != "2026-09-01" {
 		t.Fatalf("specialty data was lost: %q %#v", record.SpecialtyType, record.SpecialtyData)
 	}
+}
+
+func TestValidationMessagesAreInIndonesian(t *testing.T) {
+	client := tests.New(t)
+
+	response := client.PostJSON("/register", map[string]any{"email": "bukan-email"}).AssertStatus(http.StatusUnprocessableEntity)
+
+	for _, message := range []string{"Nama wajib diisi.", "Email harus berupa alamat email yang valid."} {
+		if !strings.Contains(response.Body, message) {
+			t.Errorf("expected %q in %s", message, response.Body)
+		}
+	}
+}
+
+func TestOnlyPlatformAdminsVerifyUsersByHand(t *testing.T) {
+	client := tests.New(t)
+	admin := client.Create(factories.User, func(u *models.User) { u.Role = models.UserRoleAdmin })
+	user := client.Create(factories.User, func(u *models.User) { u.EmailVerifiedAt = nil })
+	url := fmt.Sprintf("/admin/users/%d/verification", user.ID)
+
+	client.ActingAs(&user).PostJSON(url, nil).AssertStatus(http.StatusForbidden)
+	client.ActingAs(&admin).Post(url, nil)
+
+	if err := model.Refresh(client.Context(), &user); err != nil {
+		t.Fatal(err)
+	}
+	if !user.HasVerifiedEmail() {
+		t.Fatal("expected the user to be verified")
+	}
+}
+
+func TestClinicAdminsKeepDoctorDetails(t *testing.T) {
+	client := tests.New(t)
+	owner := client.Create(factories.User)
+	if _, err := actions.CreateClinicForUser(client.Context(), &owner, "Klinik Data Dokter"); err != nil {
+		t.Fatal(err)
+	}
+
+	client.ActingAs(&owner).Post("/doctors", url.Values{
+		"role":       {"doctor"},
+		"username":   {"dokterbaru"},
+		"password":   {"rahasia-dokter-1"},
+		"name":       {"dr. Baru"},
+		"email":      {"dokterbaru@example.test"},
+		"birth_date": {"1990-02-03"},
+		"phone_alt":  {"0812000"},
+		"alumni":     {"FK Uji"},
+	})
+	client.AssertDatabaseHas("doctor_profiles", db.Values{"phone_alt": "0812000", "alumni": "FK Uji"})
+
+	member, err := model.Query[models.ClinicMember]().Where("role", "=", models.ClinicRoleDoctor).First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.ActingAs(&owner).Patch(fmt.Sprintf("/doctors/%d", member.ID), url.Values{
+		"name":   {"dr. Ubah"},
+		"alumni": {"FK Lain"},
+	})
+	client.AssertDatabaseHas("users", db.Values{"id": member.UserID, "name": "dr. Ubah"})
+	client.AssertDatabaseHas("doctor_profiles", db.Values{"user_id": member.UserID, "alumni": "FK Lain"})
+
+	doctor, err := model.Find[models.User](client.Context(), member.UserID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.ActingAs(&doctor).PatchJSON(fmt.Sprintf("/doctors/%d", member.ID), map[string]any{"name": "x"}).
+		AssertForbidden()
 }

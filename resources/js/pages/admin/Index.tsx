@@ -1,13 +1,16 @@
-import { Form, Link, router } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 
-import { FormField } from '@/components/common/form-field';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
-import type { Announcement, Clinic, Diagnosis, Specialist } from '@/types';
+
+interface MonthlyTotal {
+    month: string;
+    total: number;
+}
 
 interface AdminIndexProps {
     stats: {
@@ -15,167 +18,136 @@ interface AdminIndexProps {
         clinics: number;
         patients: number;
     };
-    clinics: Clinic[];
-    announcements: Announcement[];
-    diagnoses: Diagnosis[];
-    specialists: Specialist[];
+    monthlyRecords: MonthlyTotal[];
+    monthlyUsers: MonthlyTotal[];
+    clinicQuotas: { id: number; name: string; max_rm: number; used: number }[];
 }
 
-export default function AdminIndex({ stats, clinics, announcements, diagnoses, specialists }: AdminIndexProps) {
+function monthLabel(month: string): string {
+    return new Date(`${month}-01T00:00:00`).toLocaleDateString('id-ID', { month: 'short', year: '2-digit' });
+}
+
+function MonthlyChart({
+    title,
+    description,
+    label,
+    data,
+}: {
+    title: string;
+    description: string;
+    label: string;
+    data: MonthlyTotal[];
+}) {
+    const config: ChartConfig = { total: { label, color: 'var(--chart-3)' } };
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="text-base">{title}</CardTitle>
+                <CardDescription>{description}</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <ChartContainer config={config} className="h-64 w-full">
+                    <BarChart data={data}>
+                        <CartesianGrid vertical={false} />
+                        <XAxis dataKey="month" tickFormatter={monthLabel} tickLine={false} axisLine={false} />
+                        <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={40} />
+                        <ChartTooltip
+                            content={<ChartTooltipContent labelFormatter={(value) => monthLabel(String(value))} />}
+                        />
+                        <Bar dataKey="total" fill="var(--color-total)" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                </ChartContainer>
+            </CardContent>
+        </Card>
+    );
+}
+
+export default function AdminIndex({ stats, monthlyRecords, monthlyUsers, clinicQuotas }: AdminIndexProps) {
     return (
         <AppLayout title="Panel Admin" breadcrumbs={[{ title: 'Panel Admin' }]}>
             <div className="space-y-6">
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">Panel Admin Platform</h1>
-                    <p className="text-sm text-muted-foreground">
-                        Kelola kuota klinik, pengumuman, dan data master ICD-10 / Spesialis.
-                    </p>
+                    <p className="text-sm text-muted-foreground">Ringkasan pemakaian seluruh klinik.</p>
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-3">
-                    <Card>
-                        <CardHeader className="pb-2">
-                            <CardTitle className="text-sm font-medium">Total Pengguna</CardTitle>
-                        </CardHeader>
-                        <CardContent className="text-2xl font-semibold">{stats.users}</CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader className="pb-2">
-                            <CardTitle className="text-sm font-medium">Total Klinik</CardTitle>
-                        </CardHeader>
-                        <CardContent className="text-2xl font-semibold">{stats.clinics}</CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader className="pb-2">
-                            <CardTitle className="text-sm font-medium">Total Pasien</CardTitle>
-                        </CardHeader>
-                        <CardContent className="text-2xl font-semibold">{stats.patients}</CardContent>
-                    </Card>
+                    {[
+                        ['Total Pengguna', stats.users],
+                        ['Total Klinik', stats.clinics],
+                        ['Total Pasien', stats.patients],
+                    ].map(([label, value]) => (
+                        <Card key={label}>
+                            <CardHeader className="pb-2">
+                                <CardTitle className="text-sm font-medium">{label}</CardTitle>
+                            </CardHeader>
+                            <CardContent className="text-2xl font-semibold">
+                                {Number(value).toLocaleString('id-ID')}
+                            </CardContent>
+                        </Card>
+                    ))}
+                </div>
+
+                <div className="grid gap-6 lg:grid-cols-2">
+                    <MonthlyChart
+                        title="Rekam Medis per Bulan"
+                        description="Rekam medis yang dibuat di semua klinik, 12 bulan terakhir."
+                        label="Rekam medis"
+                        data={monthlyRecords}
+                    />
+                    <MonthlyChart
+                        title="Pengguna Baru per Bulan"
+                        description="Akun yang dibuat, 12 bulan terakhir."
+                        label="Pengguna baru"
+                        data={monthlyUsers}
+                    />
                 </div>
 
                 <Card>
-                    <CardHeader>
-                        <CardTitle className="text-base">Kelola Klinik &amp; Kuota RM</CardTitle>
+                    <CardHeader className="flex flex-row items-center justify-between">
+                        <div>
+                            <CardTitle className="text-base">Sisa Kuota RM Paling Sedikit</CardTitle>
+                            <CardDescription>Klinik yang paling dekat dengan batas rekam medisnya.</CardDescription>
+                        </div>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            nativeButton={false}
+                            render={<Link href="/admin/clinics" />}
+                        >
+                            Kelola Klinik
+                        </Button>
                     </CardHeader>
-                    <CardContent className="space-y-2">
-                        {clinics.map((clinic) => (
-                            <div
-                                key={clinic.id}
-                                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"
-                            >
-                                <div>
-                                    <p className="font-medium">{clinic.name}</p>
-                                    <p className="text-xs text-muted-foreground">Kuota RM: {clinic.max_rm}</p>
-                                </div>
-                                <Button
-                                    size="xs"
-                                    variant="outline"
-                                    onClick={() =>
-                                        router.post(`/admin/clinics/${clinic.id}/topup`, {
-                                            amount: 100,
-                                            cost: 0,
-                                        })
-                                    }
-                                >
-                                    +100 Kuota RM
-                                </Button>
-                            </div>
-                        ))}
+                    <CardContent>
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Klinik</TableHead>
+                                    <TableHead className="text-right">Terpakai</TableHead>
+                                    <TableHead className="text-right">Kuota</TableHead>
+                                    <TableHead className="text-right">Sisa</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {clinicQuotas.map((clinic) => (
+                                    <TableRow key={clinic.id}>
+                                        <TableCell className="font-medium">
+                                            <Link href={`/admin/clinics/${clinic.id}`} className="hover:underline">
+                                                {clinic.name}
+                                            </Link>
+                                        </TableCell>
+                                        <TableCell className="text-right tabular-nums">{clinic.used}</TableCell>
+                                        <TableCell className="text-right tabular-nums">{clinic.max_rm}</TableCell>
+                                        <TableCell className="text-right tabular-nums">
+                                            {Math.max(0, clinic.max_rm - clinic.used)}
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
                     </CardContent>
                 </Card>
-
-                <div className="grid gap-6 lg:grid-cols-2">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-base">Terbitkan Pengumuman</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <Form action="/admin/announcements" method="post" resetOnSuccess className="space-y-3">
-                                {({ errors, processing }) => (
-                                    <>
-                                        <FormField label="Judul" htmlFor="title" error={errors.title}>
-                                            <Input id="title" name="title" required />
-                                        </FormField>
-                                        <FormField label="Isi" htmlFor="body" error={errors.body}>
-                                            <Textarea id="body" name="body" rows={2} required />
-                                        </FormField>
-                                        <Button type="submit" size="sm" disabled={processing}>
-                                            Terbitkan
-                                        </Button>
-                                    </>
-                                )}
-                            </Form>
-
-                            <div className="space-y-1.5 border-t pt-3 text-xs">
-                                {announcements.map((a) => (
-                                    <div key={a.id} className="flex justify-between">
-                                        <span className="font-medium">{a.title}</span>
-                                        <Badge variant={a.is_active ? 'default' : 'outline'}>
-                                            {a.is_active ? 'Aktif' : 'Tidak aktif'}
-                                        </Badge>
-                                    </div>
-                                ))}
-                                <Link href="/admin/announcements" className="text-primary hover:underline">
-                                    Kelola berita
-                                </Link>
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-base">Master ICD-10 &amp; Spesialis</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <Form
-                                action="/admin/diagnoses"
-                                method="post"
-                                resetOnSuccess
-                                className="grid gap-2 sm:grid-cols-3"
-                            >
-                                {({ errors, processing }) => (
-                                    <>
-                                        <FormField label="Kode" htmlFor="code" error={errors.code}>
-                                            <Input id="code" name="code" placeholder="J06.9" required />
-                                        </FormField>
-                                        <FormField label="Diagnosis" htmlFor="diag_name" error={errors.name}>
-                                            <Input id="diag_name" name="name" required />
-                                        </FormField>
-                                        <div className="flex items-end">
-                                            <Button type="submit" size="sm" disabled={processing}>
-                                                Tambah ICD-10
-                                            </Button>
-                                        </div>
-                                    </>
-                                )}
-                            </Form>
-
-                            <Form action="/admin/specialists" method="post" resetOnSuccess className="flex gap-2">
-                                {({ processing }) => (
-                                    <>
-                                        <Input name="name" placeholder="Tambah spesialisasi..." required />
-                                        <Button type="submit" size="sm" disabled={processing}>
-                                            Tambah
-                                        </Button>
-                                    </>
-                                )}
-                            </Form>
-
-                            <div className="flex flex-wrap gap-1.5 pt-2">
-                                {specialists.map((s) => (
-                                    <Badge key={s.id} variant="secondary">
-                                        {s.name}
-                                    </Badge>
-                                ))}
-                                {diagnoses.slice(0, 6).map((d) => (
-                                    <Badge key={d.id} variant="outline">
-                                        {d.code}
-                                    </Badge>
-                                ))}
-                            </div>
-                        </CardContent>
-                    </Card>
-                </div>
             </div>
         </AppLayout>
     );

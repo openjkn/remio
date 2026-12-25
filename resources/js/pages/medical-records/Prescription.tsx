@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Printer } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { formatAge } from '@/lib/utils';
 import type { MedicalRecord } from '@/types';
 
 function formatDate(value: string | null | undefined): string {
@@ -38,30 +39,31 @@ export default function PrescriptionPrint({ record }: { record: MedicalRecord })
                         <p className="text-xs text-muted-foreground">{record.clinic?.address ?? ''}</p>
                     </div>
 
-                    <table className="w-full text-sm">
-                        <tbody>
-                            <tr>
-                                <th className="w-28 py-1 text-left font-medium">Tgl</th>
-                                <td className="py-1">: {formatDate(record.created_at)}</td>
-                            </tr>
-                            <tr>
-                                <th className="py-1 text-left font-medium">Dr.</th>
-                                <td className="py-1">: {record.doctor?.name ?? '-'}</td>
-                            </tr>
-                            <tr>
-                                <th className="py-1 text-left font-medium">Nama</th>
-                                <td className="py-1">: {record.patient?.name ?? '-'}</td>
-                            </tr>
-                            <tr>
-                                <th className="py-1 text-left font-medium">No. RM</th>
-                                <td className="py-1 font-mono">: {record.patient?.mr ?? '-'}</td>
-                            </tr>
-                            <tr>
-                                <th className="py-1 text-left font-medium">Alamat</th>
-                                <td className="py-1">: {record.patient?.address ?? '-'}</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div className="grid grid-cols-2 gap-6">
+                        {[
+                            [
+                                ['Tanggal', formatDate(record.created_at)],
+                                ['Dokter', record.doctor?.name ?? '-'],
+                                ['Nama', record.patient?.name ?? '-'],
+                            ],
+                            [
+                                ['No. RM', record.patient?.mr ?? '-'],
+                                ['Usia', formatAge(record.patient?.birth_date)],
+                                ['Alamat', record.patient?.address ?? '-'],
+                            ],
+                        ].map((column) => (
+                            <table key={column[0][0]} className="w-full self-start text-sm">
+                                <tbody>
+                                    {column.map(([label, value]) => (
+                                        <tr key={label} className="align-top">
+                                            <th className="w-20 py-1 text-left font-medium">{label}</th>
+                                            <td className="py-1">: {value}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        ))}
+                    </div>
 
                     <div>
                         <h2 className="mb-2 border-b pb-1 text-base font-semibold">Obat</h2>

@@ -1,8 +1,14 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Printer } from 'lucide-react';
+import { Fragment } from 'react';
 
 import { Button } from '@/components/ui/button';
 import type { Invoice } from '@/types';
+
+const itemGroups = [
+    { label: 'Obat', matches: (type: string) => type !== 'procedure' },
+    { label: 'Tindakan', matches: (type: string) => type === 'procedure' },
+];
 
 export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
     return (
@@ -33,16 +39,36 @@ export default function InvoiceShow({ invoice }: { invoice: Invoice }) {
                         <span>No. RM: {invoice.patient?.mr ?? '-'}</span>
                     </div>
 
-                    <div className="space-y-1.5 border-y py-3">
-                        {invoice.items?.map((item) => (
-                            <div key={item.id} className="flex justify-between">
-                                <span>
-                                    {item.name} &times; {item.quantity}
-                                </span>
-                                <span>Rp {item.total_price.toLocaleString('id-ID')}</span>
-                            </div>
-                        ))}
-                    </div>
+                    <table className="w-full border-y">
+                        <tbody>
+                            {itemGroups.map((group) => {
+                                const items = (invoice.items ?? []).filter((item) => group.matches(item.item_type));
+                                if (items.length === 0) return null;
+
+                                return (
+                                    <Fragment key={group.label}>
+                                        <tr>
+                                            <th colSpan={4} scope="colgroup" className="pt-3 pb-1 text-left">
+                                                {group.label}
+                                            </th>
+                                        </tr>
+                                        {items.map((item) => (
+                                            <tr key={item.id} className="align-top">
+                                                <td className="py-0.5 pr-2">{item.name}</td>
+                                                <td className="py-0.5 pr-2 text-right whitespace-nowrap">
+                                                    Rp {item.unit_price.toLocaleString('id-ID')}
+                                                </td>
+                                                <td className="w-10 py-0.5 pr-2 text-right">x{item.quantity}</td>
+                                                <td className="py-0.5 text-right whitespace-nowrap">
+                                                    Rp {item.total_price.toLocaleString('id-ID')}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </Fragment>
+                                );
+                            })}
+                        </tbody>
+                    </table>
 
                     <div className="space-y-1 text-right">
                         <p className="text-xs text-muted-foreground">

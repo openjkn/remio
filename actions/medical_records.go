@@ -308,13 +308,12 @@ func specialtyFromSpecialist(specialist models.Specialist) string {
 			return models.SpecialtyObgyn
 		}
 	}
-	name := strings.ToLower(specialist.Name)
-	switch {
-	case strings.Contains(name, "gigi"):
+	switch strings.ToLower(strings.TrimSpace(specialist.Name)) {
+	case "gigi":
 		return models.SpecialtyDental
-	case strings.Contains(name, "anak"):
+	case "anak":
 		return models.SpecialtyPediatric
-	case strings.Contains(name, "obstetri"), strings.Contains(name, "ginekologi"), strings.Contains(name, "spog"):
+	case "obstetri & ginekologi":
 		return models.SpecialtyObgyn
 	default:
 		return models.SpecialtyGeneral

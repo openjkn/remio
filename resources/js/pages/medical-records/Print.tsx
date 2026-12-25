@@ -51,18 +51,45 @@ export default function MedicalRecordPrint({ record }: { record: MedicalRecord }
                                 ['Alamat', record.patient?.address ?? '-'],
                                 ['Tanggal Periksa', formatDate(record.created_at)],
                                 ['Dokter', record.doctor?.name ?? '-'],
-                                ['TD', record.blood_pressure ?? '-'],
-                                ['Nadi', record.heart_rate ? `${record.heart_rate}/min` : '-'],
-                                ['Respirasi Rate', record.respiratory_rate ? `${record.respiratory_rate}/min` : '-'],
-                                ['Suhu', record.temperature ? `${record.temperature} °C` : '-'],
-                                ['Berat / Tinggi', `${record.weight_kg ?? '-'} kg / ${record.height_cm ?? '-'} cm`],
-                                ['BMI', record.bmi ?? '-'],
                             ].map(([label, value]) => (
                                 <tr key={String(label)} className="border">
                                     <th className="w-1/3 border px-2 py-1 text-left">{label}</th>
                                     <td className="border px-2 py-1">{value}</td>
                                 </tr>
                             ))}
+                        </tbody>
+                    </table>
+
+                    <table className="w-full border-collapse text-center text-sm">
+                        <thead>
+                            <tr>
+                                {['TD', 'Nadi', 'RR', 'Suhu', 'BB', 'TB', 'BMI'].map((label) => (
+                                    <th key={label} className="border px-2 py-1">
+                                        {label}
+                                    </th>
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td className="border px-2 py-1">{record.blood_pressure || '-'}</td>
+                                <td className="border px-2 py-1">
+                                    {record.heart_rate ? `${record.heart_rate}/min` : '-'}
+                                </td>
+                                <td className="border px-2 py-1">
+                                    {record.respiratory_rate ? `${record.respiratory_rate}/min` : '-'}
+                                </td>
+                                <td className="border px-2 py-1">
+                                    {record.temperature ? `${record.temperature} °C` : '-'}
+                                </td>
+                                <td className="border px-2 py-1">
+                                    {record.weight_kg ? `${record.weight_kg} kg` : '-'}
+                                </td>
+                                <td className="border px-2 py-1">
+                                    {record.height_cm ? `${record.height_cm} cm` : '-'}
+                                </td>
+                                <td className="border px-2 py-1">{record.bmi ?? '-'}</td>
+                            </tr>
                         </tbody>
                     </table>
 
