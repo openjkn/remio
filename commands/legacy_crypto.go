@@ -15,7 +15,19 @@ type legacyDecrypter struct {
 	ivSecret string
 }
 
+// Decrypt peels every layer: the legacy app sometimes encrypted an already
+// encrypted value again.
 func (d legacyDecrypter) Decrypt(value string) string {
+	for {
+		next := d.decryptOnce(value)
+		if next == value {
+			return value
+		}
+		value = next
+	}
+}
+
+func (d legacyDecrypter) decryptOnce(value string) string {
 	trimmed := strings.TrimSpace(value)
 	if trimmed == "" || d.key == "" {
 		return value

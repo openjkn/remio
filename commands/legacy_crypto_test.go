@@ -21,4 +21,10 @@ func TestLegacyDecrypterMatchesPHPDoubleBase64AES(t *testing.T) {
 	if got := (legacyDecrypter{key: "testkey", ivSecret: "testiv"}).Decrypt("plain text"); got != "plain text" {
 		t.Fatalf("expected undecryptable passthrough, got %q", got)
 	}
+
+	// Encrypted twice by the legacy app, generated the same way as the fixture above.
+	const layered = "YTdBN0xJUVVyOFBtT2x4NjhJNk8xMDJSNms2SGlTTFhSUElWQ2ZqSWV4UW8xelQvZGlYcjlJNHdQMi9Ra2hwNlZjYUxjeXRjQ2NBWWJsYWJwME4zcnc9PQ=="
+	if got := (legacyDecrypter{key: "testkey", ivSecret: "testiv"}).Decrypt(layered); got != "Pasien sehat 120/80" {
+		t.Fatalf("unexpected layered value: %q", got)
+	}
 }
