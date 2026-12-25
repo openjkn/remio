@@ -24,6 +24,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Textarea } from '@/components/ui/textarea';
 import { SettingsLayout } from '@/layouts/settings/settings-layout';
 import type { DoctorProfile, Province, Regency, SharedProps, Specialist } from '@/types';
+import { avatarUrl } from '@/lib/files';
 
 interface ProfileProps {
     doctorProfile: DoctorProfile | null;
@@ -95,7 +96,9 @@ export default function Profile({ doctorProfile, specialists, provinces, regenci
                 <CardContent className="space-y-6">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                         <Avatar className="size-24 shrink-0 border">
-                            {user?.avatar && <AvatarImage src={user.avatar} alt={user.name} className="object-cover" />}
+                            {user?.avatar && (
+                                <AvatarImage src={avatarUrl(user.avatar)} alt={user.name} className="object-cover" />
+                            )}
                             <AvatarFallback className="text-xl font-semibold">
                                 {(user?.name ?? 'DR').slice(0, 2).toUpperCase()}
                             </AvatarFallback>

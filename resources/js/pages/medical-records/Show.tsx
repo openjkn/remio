@@ -4,11 +4,13 @@ import { id as idLocale } from 'date-fns/locale';
 import { FileText, Lock, Pencil, Trash2, Unlock } from 'lucide-react';
 
 import { AttachmentDropzone } from '@/components/medical-records/attachment-dropzone';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
+import { patientPhotoUrl } from '@/lib/files';
 import type { MedicalRecord, SharedProps } from '@/types';
 
 const letters = [
@@ -175,17 +177,16 @@ export default function MedicalRecordsShow({
                     <div className="space-y-4">
                         <Card>
                             <CardContent className="space-y-3 pt-6 text-center">
-                                {record.patient?.photo_path ? (
-                                    <img
-                                        src={record.patient.photo_path}
-                                        alt={record.patient.name}
-                                        className="mx-auto size-24 rounded-full object-cover"
+                                <Avatar className="mx-auto size-24">
+                                    <AvatarImage
+                                        src={patientPhotoUrl(record.patient)}
+                                        alt={record.patient?.name}
+                                        className="object-cover"
                                     />
-                                ) : (
-                                    <div className="mx-auto flex size-24 items-center justify-center rounded-full bg-muted text-2xl font-semibold text-muted-foreground">
+                                    <AvatarFallback className="text-2xl font-semibold">
                                         {(record.patient?.name ?? '?').slice(0, 1).toUpperCase()}
-                                    </div>
-                                )}
+                                    </AvatarFallback>
+                                </Avatar>
                                 <div>
                                     <p className="font-semibold">{record.patient?.name ?? '-'}</p>
                                     <p className="text-sm text-muted-foreground">
@@ -549,7 +550,7 @@ export default function MedicalRecordsShow({
                                                 className="flex items-center justify-between gap-2 rounded-lg border p-2 text-sm"
                                             >
                                                 <a
-                                                    href={att.path}
+                                                    href={`/medical-records/${record.id}/attachments/${att.id}`}
                                                     target="_blank"
                                                     rel="noreferrer"
                                                     className="truncate text-primary hover:underline"

@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar';
 import type { SharedProps } from '@/types';
+import { avatarUrl } from '@/lib/files';
 
 function getInitials(name: string): string {
     return name
@@ -50,7 +51,7 @@ export function NavUser() {
                         }
                     >
                         <Avatar className="size-8 rounded-lg">
-                            {user.avatar && <AvatarImage src={user.avatar} alt={user.name} />}
+                            {user.avatar && <AvatarImage src={avatarUrl(user.avatar)} alt={user.name} />}
                             <AvatarFallback className="rounded-lg">{getInitials(user.name)}</AvatarFallback>
                         </Avatar>
                         <div className="grid flex-1 text-left text-sm leading-tight">
@@ -72,7 +73,7 @@ export function NavUser() {
                             <DropdownMenuLabel className="p-0 font-normal">
                                 <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                                     <Avatar className="size-8 rounded-lg">
-                                        {user.avatar && <AvatarImage src={user.avatar} alt={user.name} />}
+                                        {user.avatar && <AvatarImage src={avatarUrl(user.avatar)} alt={user.name} />}
                                         <AvatarFallback className="rounded-lg">{getInitials(user.name)}</AvatarFallback>
                                     </Avatar>
                                     <div className="grid flex-1 text-left text-sm leading-tight">

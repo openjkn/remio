@@ -351,15 +351,7 @@ func Destroy(r *web.Request) *web.Response {
 }
 
 func storePatientPhoto(r *web.Request, upload *web.Upload) (string, error) {
-	disk := storage.Use("public")
-	path, err := upload.Store(r, disk, "patients")
-	if err != nil {
-		return "", err
-	}
-	if url, err := disk.URL(r, path); err == nil && url != "" {
-		return url, nil
-	}
-	return "/storage/" + path, nil
+	return upload.Store(r, storage.From(r), "patients")
 }
 
 func ensureClinicDoctor(r *web.Request, clinicID, doctorID int64) error {

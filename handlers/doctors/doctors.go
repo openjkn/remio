@@ -383,7 +383,7 @@ func storePhoto(ctx context.Context, user *models.User, photo *web.Upload) error
 	if user.Avatar != nil {
 		oldURL = *user.Avatar
 	}
-	url, err := services.StoreSquareJPEG(ctx, photo, "avatars", fmt.Sprintf("user_%d", user.ID), oldURL)
+	url, err := services.StorePrivateSquareJPEG(ctx, photo, "avatars", fmt.Sprintf("user_%d", user.ID), oldURL)
 	if err != nil {
 		return err
 	}

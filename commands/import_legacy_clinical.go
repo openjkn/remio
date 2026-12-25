@@ -703,7 +703,7 @@ func importMedicalRecordChildren(ctx context.Context, src *sql.DB, recordMap map
 		if legacyFile == "" {
 			continue
 		}
-		storedPath, size, mimeType := copyLegacyAttachment(ctx, legacyFile, record.ID)
+		storedPath, size, mimeType := copyLegacyAttachment(ctx, legacyFile)
 		base := filepath.Base(legacyFile)
 		attachment := models.MedicalRecordAttachment{
 			MedicalRecordID: record.ID,
@@ -1119,7 +1119,9 @@ func recordRefClinic(ctx context.Context, recordID int64) int64 {
 	return record.ClinicID
 }
 
-func copyLegacyAttachment(ctx context.Context, legacyPath string, recordID int64) (string, int64, *string) {
+// copyLegacyAttachment keeps the legacy relative path, so files copied into the
+// private disk outside this command resolve to the same rows.
+func copyLegacyAttachment(ctx context.Context, legacyPath string) (string, int64, *string) {
 	cleaned := filepath.Clean(strings.TrimPrefix(legacyPath, "/"))
 	if cleaned == "." || strings.HasPrefix(cleaned, "..") {
 		return legacyPath, 0, nil
@@ -1130,15 +1132,14 @@ func copyLegacyAttachment(ctx context.Context, legacyPath string, recordID int64
 	}
 	data, err := os.ReadFile(filepath.Join(root, cleaned))
 	if err != nil {
-		return legacyPath, 0, nil
+		return filepath.ToSlash(cleaned), 0, nil
 	}
-	name := filepath.Base(cleaned)
-	storagePath := fmt.Sprintf("medical-records/%d/%s", recordID, name)
-	if err := storage.Use("public").Put(ctx, storagePath, data); err != nil {
-		return legacyPath, 0, nil
+	storagePath := filepath.ToSlash(cleaned)
+	if err := storage.From(ctx).Put(ctx, storagePath, data); err != nil {
+		return storagePath, 0, nil
 	}
 	var mimeType *string
-	if detected := mime.TypeByExtension(filepath.Ext(name)); detected != "" {
+	if detected := mime.TypeByExtension(filepath.Ext(storagePath)); detected != "" {
 		if idx := strings.Index(detected, ";"); idx >= 0 {
 			detected = detected[:idx]
 		}
@@ -1146,7 +1147,7 @@ func copyLegacyAttachment(ctx context.Context, legacyPath string, recordID int64
 			mimeType = &detected
 		}
 	}
-	return "/storage/" + storagePath, int64(len(data)), mimeType
+	return storagePath, int64(len(data)), mimeType
 }
 
 func decryptField(decrypter legacyDecrypter, value sql.NullString) *string {

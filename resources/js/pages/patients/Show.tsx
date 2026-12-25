@@ -13,12 +13,14 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { AppLayout } from '@/layouts/app/app-layout';
+import { patientPhotoUrl } from '@/lib/files';
 import type { MedicalRecord, Patient, PatientSchedule } from '@/types';
 
 interface PatientsShowProps {
@@ -39,14 +41,16 @@ export default function PatientsShow({ patient, schedules, records }: PatientsSh
             <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                        {patient.photo_path &&
-                            (patient.photo_path.startsWith('/storage/') || patient.photo_path.startsWith('http')) && (
-                                <img
-                                    src={patient.photo_path}
+                        {patient.photo_path && (
+                            <Avatar className="size-14 border">
+                                <AvatarImage
+                                    src={patientPhotoUrl(patient)}
                                     alt={patient.name}
-                                    className="size-14 rounded-full border object-cover"
+                                    className="object-cover"
                                 />
-                            )}
+                                <AvatarFallback>{patient.name.slice(0, 1).toUpperCase()}</AvatarFallback>
+                            </Avatar>
+                        )}
                         <div>
                             <div className="flex items-center gap-2">
                                 <h1 className="text-2xl font-semibold tracking-tight">{patient.name}</h1>

@@ -2,7 +2,6 @@ package actions
 
 import (
 	"context"
-	"strings"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -60,8 +59,6 @@ func ResetClinicRecords(ctx context.Context, clinicID int64) error {
 
 func deleteAttachmentFiles(ctx context.Context, attachments []models.MedicalRecordAttachment) {
 	for _, attachment := range attachments {
-		if rel, ok := strings.CutPrefix(attachment.Path, "/storage/"); ok && rel != "" {
-			_ = storage.Use("public").Delete(ctx, rel)
-		}
+		_ = storage.From(ctx).Delete(ctx, attachment.Path)
 	}
 }

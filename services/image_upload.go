@@ -20,9 +20,31 @@ const (
 	avatarJPEGQuality = 75
 )
 
-// StoreSquareJPEG decodes an uploaded image, center-crops and resizes it to 256x256,
-// encodes as JPEG at 75% quality, stores it on the public disk, and returns its public URL.
+// StoreSquareJPEG stores a resized copy of the image on the public disk and returns its public URL.
 func StoreSquareJPEG(ctx context.Context, upload *web.Upload, directory, prefix, oldURL string) (string, error) {
+	disk := storage.Use("public")
+	oldPath, _ := strings.CutPrefix(oldURL, "/storage/")
+	path, err := putSquareJPEG(ctx, disk, upload, directory, prefix, oldPath)
+	if err != nil {
+		return "", err
+	}
+
+	url, err := disk.URL(ctx, path)
+	if err != nil {
+		return "/storage/" + path, nil
+	}
+
+	return url, nil
+}
+
+// StorePrivateSquareJPEG stores a resized copy of the image on the default disk and returns its path.
+func StorePrivateSquareJPEG(ctx context.Context, upload *web.Upload, directory, prefix, oldPath string) (string, error) {
+	return putSquareJPEG(ctx, storage.From(ctx), upload, directory, prefix, oldPath)
+}
+
+// putSquareJPEG center-crops and resizes an image to 256x256, encodes it as JPEG
+// at 75% quality, stores it, and removes the file it replaces.
+func putSquareJPEG(ctx context.Context, disk *storage.Disk, upload *web.Upload, directory, prefix, oldPath string) (string, error) {
 	f, err := upload.Open()
 	if err != nil {
 		return "", err
@@ -34,29 +56,22 @@ func StoreSquareJPEG(ctx context.Context, upload *web.Upload, directory, prefix,
 		return "", fmt.Errorf("decode image: %w", err)
 	}
 
-	resized := resizeSquareBilinear(src, avatarTargetSize)
-
 	var buf bytes.Buffer
-	if err := jpeg.Encode(&buf, resized, &jpeg.Options{Quality: avatarJPEGQuality}); err != nil {
+	if err := jpeg.Encode(&buf, resizeSquareBilinear(src, avatarTargetSize), &jpeg.Options{Quality: avatarJPEGQuality}); err != nil {
 		return "", fmt.Errorf("encode jpeg: %w", err)
 	}
 
-	disk := storage.Use("public")
-	path := fmt.Sprintf("%s/%s_%d.jpg", strings.Trim(directory, "/"), prefix, time.Now().UnixNano())
+	directory = strings.Trim(directory, "/")
+	path := fmt.Sprintf("%s/%s_%d.jpg", directory, prefix, time.Now().UnixNano())
 	if err := disk.Put(ctx, path, buf.Bytes()); err != nil {
-		return "", fmt.Errorf("store public file: %w", err)
+		return "", fmt.Errorf("store file: %w", err)
 	}
 
-	if oldRel, ok := strings.CutPrefix(oldURL, "/storage/"); ok && oldRel != "" && oldRel != path {
-		_ = disk.Delete(ctx, oldRel)
+	if strings.HasPrefix(oldPath, directory+"/") && oldPath != path {
+		_ = disk.Delete(ctx, oldPath)
 	}
 
-	url, err := disk.URL(ctx, path)
-	if err != nil {
-		return "/storage/" + path, nil
-	}
-
-	return url, nil
+	return path, nil
 }
 
 func resizeSquareBilinear(src image.Image, size int) *image.RGBA {

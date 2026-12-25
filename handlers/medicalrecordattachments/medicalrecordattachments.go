@@ -3,7 +3,6 @@ package medicalrecordattachments
 import (
 	"fmt"
 	"net/http"
-	"strings"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/inertia"
@@ -15,6 +14,7 @@ import (
 
 	"app/models"
 	"app/policies"
+	"app/services"
 )
 
 var allowedExtensions = []string{
@@ -31,6 +31,26 @@ func (f *UploadForm) Rules() validation.Rules {
 	)
 }
 
+func Show(r *web.Request) *web.Response {
+	record, err := model.FromRoute[models.MedicalRecord](r, "record")
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := auth.Authorize(r, policies.ViewMedicalRecord(&record)); err != nil {
+		return web.Fail(err)
+	}
+
+	attachment, err := model.FromRoute[models.MedicalRecordAttachment](r, "attachment")
+	if err != nil {
+		return web.Fail(err)
+	}
+	if attachment.MedicalRecordID != record.ID {
+		return web.Abort(http.StatusNotFound)
+	}
+
+	return services.PrivateFile(r, attachment.Path)
+}
+
 func Store(r *web.Request) *web.Response {
 	record, err := model.FromRoute[models.MedicalRecord](r, "record")
 	if err != nil {
@@ -45,14 +65,9 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	disk := storage.Use("public")
-	path, err := form.File.Store(r, disk, fmt.Sprintf("medical-records/%d", record.ID))
+	path, err := form.File.Store(r, storage.From(r), fmt.Sprintf("medical-records/%d", record.ID))
 	if err != nil {
 		return web.Fail(err)
-	}
-	publicPath := "/storage/" + path
-	if url, err := disk.URL(r, path); err == nil && url != "" {
-		publicPath = url
 	}
 
 	user := models.CurrentUser(r)
@@ -61,7 +76,7 @@ func Store(r *web.Request) *web.Response {
 	attachment := models.MedicalRecordAttachment{
 		MedicalRecordID: record.ID,
 		ClinicID:        record.ClinicID,
-		Path:            publicPath,
+		Path:            path,
 		OriginalName:    &name,
 		Mime:            &mime,
 		Size:            form.File.Size,
@@ -93,9 +108,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 
-	if rel, ok := strings.CutPrefix(attachment.Path, "/storage/"); ok && rel != "" {
-		_ = storage.Use("public").Delete(r, rel)
-	}
+	_ = storage.From(r).Delete(r, attachment.Path)
 	if err := model.Delete(r, &attachment); err != nil {
 		return web.Fail(err)
 	}

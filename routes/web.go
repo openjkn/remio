@@ -11,6 +11,7 @@ import (
 
 	"app/handlers/accesshistory"
 	"app/handlers/admin"
+	"app/handlers/avatars"
 	"app/handlers/clinics"
 	"app/handlers/dashboard"
 	"app/handlers/diagnoses"
@@ -31,6 +32,7 @@ import (
 	"app/handlers/passwords"
 	"app/handlers/patientcards"
 	"app/handlers/patientdiaries"
+	"app/handlers/patientphotos"
 	"app/handlers/patientresumes"
 	"app/handlers/patients"
 	"app/handlers/patientschedules"
@@ -110,6 +112,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Post("/medical-records/{record}/lock", medicalrecordlocks.Store).Name("medical-records.lock")
 		route.Delete("/medical-records/{record}/lock", medicalrecordlocks.Destroy).Name("medical-records.unlock")
 		route.Post("/medical-records/{record}/attachments", medicalrecordattachments.Store).Name("medical-records.attachments.store")
+		route.Get("/medical-records/{record}/attachments/{attachment}", medicalrecordattachments.Show).Name("medical-records.attachments.show")
 		route.Delete("/medical-records/{record}/attachments/{attachment}", medicalrecordattachments.Destroy).Name("medical-records.attachments.destroy")
 		route.Get("/medical-records/{record}/print", medicalrecordprints.Show).Name("medical-records.print")
 		route.Get("/medical-records/{record}/prescription", medicalrecordprints.Prescription).Name("medical-records.prescription")
@@ -203,6 +206,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/patients/create", patients.Create).Name("patients.create")
 		route.Post("/patients", patients.Store).Name("patients.store")
 		route.Get("/patients/{patient}", patients.Show).Name("patients.show")
+		route.Get("/patients/{patient}/photo", patientphotos.Show).Name("patients.photo")
 		route.Get("/patients/{patient}/resume", patientresumes.Show).Name("patients.resume")
 		route.Get("/patients/{patient}/edit", patients.Edit).Name("patients.edit")
 		route.Patch("/patients/{patient}", patients.Update).Name("patients.update")
@@ -221,6 +225,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 		route.Get("/settings/profile", profile.Edit).Name("profile.edit")
 		route.Patch("/settings/profile", profile.Update).Name("profile.update")
+		route.Get("/settings/profile/avatar", avatars.Show).Name("profile.avatar.show")
 		route.Post("/settings/profile/avatar", profile.UploadAvatar).Name("profile.avatar")
 		route.Delete("/settings/profile", profile.Destroy).Name("profile.destroy")
 

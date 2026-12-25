@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"go.laravel.com/db"
+	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/webtest"
 
@@ -103,7 +104,7 @@ func TestPatientRegistrationWithOptionalQueueAndDeleteGuard(t *testing.T) {
 }
 
 func TestMedicalRecordAttachmentUploadAndDelete(t *testing.T) {
-	client := tests.New(t)
+	client := tests.New(t, laraveltest.FakeDisk())
 	owner := client.Create(factories.User)
 	clinic, err := actions.CreateClinicForUser(client.Context(), &owner, "Klinik Lampiran")
 	if err != nil {

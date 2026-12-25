@@ -54,7 +54,7 @@ func (f *UpdateClinic) Rules() validation.Rules {
 }
 
 type UpdateClinicLogo struct {
-	Logo *web.Upload `form:"logo"`
+	Logo *web.Upload `json:"logo"`
 }
 
 func (UpdateClinicLogo) Authorize(r *web.Request) error {

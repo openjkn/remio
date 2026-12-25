@@ -23,7 +23,7 @@ import (
 )
 
 type UpdateAvatar struct {
-	Avatar *web.Upload `form:"avatar"`
+	Avatar *web.Upload `json:"avatar"`
 }
 
 func (f *UpdateAvatar) Rules() validation.Rules {
@@ -215,7 +215,7 @@ func UploadAvatar(r *web.Request) *web.Response {
 		oldURL = *user.Avatar
 	}
 
-	url, err := services.StoreSquareJPEG(r, form.Avatar, "avatars", fmt.Sprintf("user_%d", user.ID), oldURL)
+	url, err := services.StorePrivateSquareJPEG(r, form.Avatar, "avatars", fmt.Sprintf("user_%d", user.ID), oldURL)
 	if err != nil {
 		return web.Invalid("avatar", "Gagal memproses gambar. Pastikan format JPG atau PNG valid.")
 	}
