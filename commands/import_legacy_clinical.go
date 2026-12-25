@@ -201,10 +201,8 @@ func importVisits(ctx context.Context, src *sql.DB, clinicMap, userMap map[int64
 				visit.CreatedBy = &mapped
 			}
 		}
-		if created := parseLegacyTime(createdAt.String); created != nil {
-			visit.CreatedAt = *created
-			visit.UpdatedAt = *created
-		}
+		visit.CreatedAt = legacyVisitCreatedAt(createdAt.String, visit)
+		visit.UpdatedAt = visit.CreatedAt
 		if err := model.Create(ctx, &visit); err != nil {
 			return nil, fmt.Errorf("create visit %d: %w", legacyID, err)
 		}
@@ -1148,6 +1146,19 @@ func copyLegacyAttachment(ctx context.Context, legacyPath string) (string, int64
 		}
 	}
 	return storagePath, int64(len(data)), mimeType
+}
+
+// legacyVisitCreatedAt falls back to the visit's own times, because many legacy
+// rows have no creation time and would otherwise be dated at the import.
+func legacyVisitCreatedAt(created string, visit models.Visit) time.Time {
+	if parsed := parseLegacyTime(created); parsed != nil {
+		return *parsed
+	}
+	if visit.CheckedInAt != nil {
+		return *visit.CheckedInAt
+	}
+
+	return visit.VisitDate
 }
 
 func decryptField(decrypter legacyDecrypter, value sql.NullString) *string {
