@@ -32,13 +32,21 @@ func (f *StoreSchedule) Rules() validation.Rules {
 	)
 }
 
-type UpdateScheduleStatus struct {
-	Status string `json:"status"`
+type Filter struct {
+	Q string `json:"q"`
 }
 
-func (f *UpdateScheduleStatus) Rules() validation.Rules {
+type UpdateSchedule struct {
+	Status    string `json:"status"`
+	Agenda    string `json:"agenda"`
+	NextVisit string `json:"next_visit"`
+	Notes     string `json:"notes"`
+}
+
+func (f *UpdateSchedule) Rules() validation.Rules {
 	return validation.For(f,
-		rule.Field(&f.Status, rule.Required),
+		rule.Field(&f.Agenda, rule.Max(255)),
+		rule.Field(&f.Notes, rule.Max(1000)),
 	)
 }
 
@@ -48,20 +56,35 @@ func Index(r *web.Request) *web.Response {
 		return web.RedirectRoute("clinics.index")
 	}
 
-	schedules, err := model.Query[models.PatientSchedule]().
+	filters, err := r.Query[Filter]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	query := model.Query[models.PatientSchedule]().
 		Where("clinic_id", "=", *user.CurrentClinicID).
-		Where("created_by", "=", user.ID).
+		Where("created_by", "=", user.ID)
+	if q := strings.TrimSpace(filters.Q); q != "" {
+		like := "%" + q + "%"
+		query = query.WhereHas("patient", func(b *model.Builder[models.Patient]) *model.Builder[models.Patient] {
+			return b.WhereGroup(func(g *model.Builder[models.Patient]) *model.Builder[models.Patient] {
+				return g.WhereLike("name", like, false).OrWhereLike("mr", like, false)
+			})
+		})
+	}
+
+	schedules, err := query.
 		With("patient").
-		OrderBy("next_visit").
-		OrderBy("id").
-		Limit(100).
-		Get(r)
+		OrderByDesc("next_visit").
+		OrderByDesc("id").
+		Paginate(r, r.Page(20))
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	return inertia.Render("schedules/Index", inertia.Props{
-		"schedules": schedules,
+		"schedules": schedules.WithQueryString(),
+		"filters":   filters,
 	})
 }
 
@@ -157,22 +180,41 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	form, err := r.Validate[UpdateScheduleStatus]()
+	form, err := r.Validate[UpdateSchedule]()
 	if err != nil {
 		return web.Fail(err)
 	}
 
+	values := db.Values{}
 	switch form.Status {
+	case "":
 	case models.ScheduleStatusScheduled, models.ScheduleStatusCompleted, models.ScheduleStatusCancelled:
+		values["status"] = form.Status
 	default:
 		return web.Invalid("status", "Status jadwal tidak valid.")
 	}
 
-	if err := model.Update(r, &schedule, db.Values{"status": form.Status}); err != nil {
+	if agenda := strings.TrimSpace(form.Agenda); agenda != "" || form.Status == "" {
+		if agenda == "" {
+			return web.Invalid("agenda", "Agenda wajib diisi.")
+		}
+		nextVisit, err := time.Parse("2006-01-02", strings.TrimSpace(form.NextVisit))
+		if err != nil {
+			return web.Invalid("next_visit", "Format tanggal kontrol tidak valid (YYYY-MM-DD).")
+		}
+		values["agenda"] = agenda
+		values["next_visit"] = nextVisit
+		values["notes"] = nil
+		if notes := strings.TrimSpace(form.Notes); notes != "" {
+			values["notes"] = notes
+		}
+	}
+
+	if err := model.Update(r, &schedule, values); err != nil {
 		return web.Fail(err)
 	}
 
-	inertia.Flash(r, "status", "Status jadwal pasien diperbarui.")
+	inertia.Flash(r, "status", "Jadwal pasien berhasil diperbarui.")
 
 	return web.Back()
 }

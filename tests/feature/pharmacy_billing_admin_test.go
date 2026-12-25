@@ -30,12 +30,22 @@ func TestClinicMembersCanManageMedicationsProceduresAndInvoices(t *testing.T) {
 		v.Status = models.VisitStatusBilling
 	})
 
+	category := models.DrugCategory{Name: "Golongan Uji"}
+	if err := model.Create(client.Context(), &category); err != nil {
+		t.Fatal(err)
+	}
+
 	client.ActingAs(&owner).
 		From("/medications").
 		Post("/medications", url.Values{
-			"brand_name": {"Paracetamol 500mg"},
-			"sell_price": {"5000"},
-			"stock":      {"20"},
+			"brand_name":   {"Paracetamol 500mg"},
+			"generic_name": {"Paracetamol"},
+			"category":     {category.Name},
+			"dosage":       {"500"},
+			"packaging":    {"10"},
+			"buy_price":    {"4000"},
+			"sell_price":   {"5000"},
+			"stock":        {"20"},
 		}).
 		AssertRedirect("/medications")
 

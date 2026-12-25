@@ -1,4 +1,4 @@
-import { Form, Link, router, useForm } from '@inertiajs/react';
+import { Form, Link, router, useForm, usePage } from '@inertiajs/react';
 import { addDays, format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
 import { CalendarPlus, Eye, History, Plus, Trash2, X } from 'lucide-react';
@@ -30,8 +30,10 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import { PatientPicker, TemplatePicker, useRemoteSearch } from '@/components/medical-records/record-pickers';
+import { SoapTextarea } from '@/components/medical-records/soap-textarea';
 import { AppLayout } from '@/layouts/app/app-layout';
-import type { MedicalRecord, Medication, Patient, Procedure, SoapTemplate, Visit } from '@/types';
+import type { MedicalRecord, Medication, Patient, Procedure, SharedProps, SoapTemplate, Visit } from '@/types';
 
 interface DiagnosisOption {
     id: number;
@@ -43,13 +45,12 @@ export interface MedicalRecordFormProps {
     mode: 'create' | 'edit';
     visit: Visit | null;
     patient: Patient | null;
-    patients: Patient[];
     templates: SoapTemplate[];
     patientHistory: MedicalRecord[];
     latestRecord?: MedicalRecord | null;
     medications: Medication[];
     procedures: Procedure[];
-    diagnoses: DiagnosisOption[];
+    packagings: number[];
     specialtyType: string;
     record?: MedicalRecord;
 }
@@ -210,7 +211,7 @@ function buildInitialState(props: MedicalRecordFormProps): RecordFormState {
 
     return {
         visit_id: visit?.id ?? null,
-        patient_id: patient?.id ?? visit?.patient_id ?? props.patients[0]?.id ?? 0,
+        patient_id: patient?.id ?? visit?.patient_id ?? 0,
         blood_pressure: '',
         heart_rate: '',
         respiratory_rate: '',
@@ -296,6 +297,12 @@ function buildPayload(
     };
 }
 
+function hasAdvancedEntries(data: RecordFormState): boolean {
+    return [data.diagnoses, data.procedure_ids, data.medications, data.compounds, data.child_medications].some(
+        (rows) => rows.length > 0,
+    );
+}
+
 function tabFromHash(): { tab: TabKey; advanced: boolean } | null {
     if (typeof window === 'undefined') return null;
     const hash = window.location.hash.replace('#', '');
@@ -316,12 +323,11 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
         mode,
         visit,
         patient,
-        patients,
         templates,
         patientHistory,
         medications,
         procedures,
-        diagnoses,
+        packagings,
         specialtyType,
         record,
     } = props;
@@ -330,18 +336,20 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
         buildInitialState(props),
     );
 
+    const currentUserId = usePage<SharedProps>().props.auth?.user?.id;
+    const canOpen = (item: MedicalRecord) => item.doctor_id === null || item.doctor_id === currentUserId;
+    const ownHistory = patientHistory.filter(canOpen);
+
     const hashState = tabFromHash();
     const [activeTab, setActiveTab] = useState<TabKey>(hashState?.tab ?? 'pengecekan');
-    const [advance, setAdvance] = useState(true);
+    const [advance, setAdvance] = useState(() => Boolean(hashState?.advanced) || hasAdvancedEntries(data));
+    const [signaMissing, setSignaMissing] = useState(false);
     const [normalVitals, setNormalVitals] = useState(false);
     const [detailSheetOpen, setDetailSheetOpen] = useState(false);
     const [reminderSheetOpen, setReminderSheetOpen] = useState(false);
     const [historyDialogOpen, setHistoryDialogOpen] = useState(false);
 
-    const activePatient = useMemo(
-        () => patient ?? patients.find((p) => p.id === data.patient_id) ?? null,
-        [patient, patients, data.patient_id],
-    );
+    const activePatient = patient ?? null;
 
     const bmiPreview = useMemo(() => {
         const w = Number(data.weight_kg);
@@ -350,20 +358,6 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
         return (w / ((h / 100) * (h / 100))).toFixed(2);
     }, [data.weight_kg, data.height_cm]);
 
-    const templateItems = useMemo(
-        () => [
-            { value: '', label: 'Pilih Template' },
-            ...templates.map((t) => ({ value: String(t.id), label: t.name })),
-        ],
-        [templates],
-    );
-    const patientItems = useMemo(
-        () => [
-            { value: '0', label: '-- Pilih Pasien --' },
-            ...patients.map((p) => ({ value: String(p.id), label: `${p.mr} - ${p.name}` })),
-        ],
-        [patients],
-    );
     const procedureItems = useMemo(
         () => [
             { value: '', label: 'Tambah Tindakan...' },
@@ -436,9 +430,7 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
         }));
     }
 
-    function applyTemplate(templateId: string) {
-        const tpl = templates.find((t) => String(t.id) === templateId);
-        if (!tpl) return;
+    function applyTemplate(tpl: SoapTemplate) {
         setData((prev) => ({
             ...prev,
             anamnesis: tpl.subjective ?? prev.anamnesis,
@@ -511,10 +503,7 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
     function addMedicationRow() {
         setData((prev) => ({
             ...prev,
-            medications: [
-                ...prev.medications,
-                { key: uid(), medication_id: null, name: '', quantity: '1', signa: '3x1' },
-            ],
+            medications: [...prev.medications, { key: uid(), medication_id: null, name: '', quantity: '1', signa: '' }],
         }));
     }
 
@@ -540,7 +529,7 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                 {
                     key: uid(),
                     mf_pulv: '',
-                    signa: '3x1',
+                    signa: '',
                     items: [{ key: uid(), medication_id: null, name: '', quantity: '1' }],
                 },
             ],
@@ -633,6 +622,13 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
         if (!data.patient_id) {
             return;
         }
+        const missing = data.medications.some((row) => row.name.trim() && !row.signa.trim());
+        setSignaMissing(missing);
+        if (missing) {
+            setAdvance(true);
+            setActiveTab('obat');
+            return;
+        }
         if (action === 'next' && nextTab) {
             const tabMap: Record<string, TabKey> = {
                 tab_1: 'pengecekan',
@@ -642,7 +638,10 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                 tab_4: 'racik',
             };
             const next = tabMap[nextTab];
-            if (next) setActiveTab(next);
+            if (next) {
+                setActiveTab(next);
+                if (next !== 'pengecekan' && next !== 'pemeriksaan') setAdvance(true);
+            }
         }
         transform((state) => buildPayload(state, action, nextTab, advance));
         if (mode === 'edit' && record) {
@@ -708,39 +707,49 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                     <CalendarPlus className="mr-1.5 size-4" />
                                     Kunjungan Selanjutnya
                                 </Button>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    nativeButton={false}
+                                    render={<Link href={`/patients/${activePatient.id}/diary`} />}
+                                >
+                                    Diary Pasien
+                                </Button>
+                                {specialtyType === 'obgyn' && (
+                                    <>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            nativeButton={false}
+                                            render={<Link href="/hpl/bulanan" />}
+                                        >
+                                            Pasien HPL Bulan Ini
+                                        </Button>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            nativeButton={false}
+                                            render={<Link href="/hpl/mingguan" />}
+                                        >
+                                            Pasien HPL Minggu Ini
+                                        </Button>
+                                    </>
+                                )}
                             </div>
                         )}
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {!visit && mode === 'create' && (
                             <FormField label="Pilih Pasien" htmlFor="patient_id" error={errors.patient_id}>
-                                <Select
-                                    items={patientItems}
-                                    value={String(data.patient_id)}
-                                    onValueChange={(val) => {
-                                        const id = Number(val ?? 0);
-                                        if (id > 0) {
-                                            router.get(
-                                                '/medical-records/create',
-                                                { patient_id: id },
-                                                { preserveScroll: true },
-                                            );
-                                        }
-                                    }}
-                                >
-                                    <SelectTrigger id="patient_id" className="w-full max-w-md">
-                                        <SelectValue placeholder="-- Pilih Pasien --" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectGroup>
-                                            {patientItems.map((item) => (
-                                                <SelectItem key={item.value} value={item.value}>
-                                                    {item.label}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectGroup>
-                                    </SelectContent>
-                                </Select>
+                                <PatientPicker
+                                    onSelect={(p) =>
+                                        router.get(
+                                            '/medical-records/create',
+                                            { patient_id: p.id },
+                                            { preserveScroll: true },
+                                        )
+                                    }
+                                />
                             </FormField>
                         )}
 
@@ -792,7 +801,15 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                                 size="xs"
                                                 variant={item.id === record?.id ? 'default' : 'outline'}
                                                 nativeButton={false}
-                                                render={<Link href={`/medical-records/${item.id}`} />}
+                                                disabled={!canOpen(item)}
+                                                title={canOpen(item) ? undefined : 'Diperiksa dokter lain'}
+                                                render={
+                                                    canOpen(item) ? (
+                                                        <Link href={`/medical-records/${item.id}`} />
+                                                    ) : (
+                                                        <span />
+                                                    )
+                                                }
                                             >
                                                 {label}
                                             </Button>
@@ -1033,61 +1050,38 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
 
                             <TabsContent value="pemeriksaan" className="space-y-4 pt-4">
                                 <FormField label="Load Template" htmlFor="load_template">
-                                    <Select
-                                        items={templateItems}
-                                        value=""
-                                        onValueChange={(val) => {
-                                            if (val) applyTemplate(val);
-                                        }}
-                                    >
-                                        <SelectTrigger id="load_template" className="w-full max-w-sm">
-                                            <SelectValue placeholder="Pilih" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectGroup>
-                                                {templateItems.map((item) => (
-                                                    <SelectItem key={item.value} value={item.value}>
-                                                        {item.label}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectGroup>
-                                        </SelectContent>
-                                    </Select>
+                                    <TemplatePicker templates={templates} onSelect={applyTemplate} />
                                 </FormField>
 
                                 <div className="grid gap-4 sm:grid-cols-2">
-                                    <FormField label="S (Subyektif)" htmlFor="anamnesis">
-                                        <Textarea
-                                            id="anamnesis"
-                                            rows={3}
-                                            value={data.anamnesis}
-                                            onChange={(e) => setData('anamnesis', e.target.value)}
-                                        />
-                                    </FormField>
-                                    <FormField label="O (Obyektif)" htmlFor="physical_exam">
-                                        <Textarea
-                                            id="physical_exam"
-                                            rows={3}
-                                            value={data.physical_exam}
-                                            onChange={(e) => setData('physical_exam', e.target.value)}
-                                        />
-                                    </FormField>
-                                    <FormField label="A (Assesment)" htmlFor="assessment">
-                                        <Textarea
-                                            id="assessment"
-                                            rows={3}
-                                            value={data.assessment}
-                                            onChange={(e) => setData('assessment', e.target.value)}
-                                        />
-                                    </FormField>
-                                    <FormField label="P (Plan)" htmlFor="plan">
-                                        <Textarea
-                                            id="plan"
-                                            rows={3}
-                                            value={data.plan}
-                                            onChange={(e) => setData('plan', e.target.value)}
-                                        />
-                                    </FormField>
+                                    <SoapTextarea
+                                        id="anamnesis"
+                                        label="S (Subyektif)"
+                                        field="s"
+                                        value={data.anamnesis}
+                                        onChange={(value) => setData('anamnesis', value)}
+                                    />
+                                    <SoapTextarea
+                                        id="physical_exam"
+                                        label="O (Obyektif)"
+                                        field="o"
+                                        value={data.physical_exam}
+                                        onChange={(value) => setData('physical_exam', value)}
+                                    />
+                                    <SoapTextarea
+                                        id="assessment"
+                                        label="A (Assesment)"
+                                        field="a"
+                                        value={data.assessment}
+                                        onChange={(value) => setData('assessment', value)}
+                                    />
+                                    <SoapTextarea
+                                        id="plan"
+                                        label="P (Plan)"
+                                        field="p"
+                                        value={data.plan}
+                                        onChange={(value) => setData('plan', value)}
+                                    />
                                 </div>
 
                                 {specialtyType === 'pediatric' && (
@@ -1104,6 +1098,11 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                                 Tambah Obat Anak
                                             </Button>
                                         </div>
+                                        <datalist id="packagings">
+                                            {packagings.map((value) => (
+                                                <option key={value} value={value} />
+                                            ))}
+                                        </datalist>
                                         <Table>
                                             <TableHeader>
                                                 <TableRow>
@@ -1166,6 +1165,7 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                                                     <Input
                                                                         type="number"
                                                                         step="0.1"
+                                                                        list="packagings"
                                                                         value={row.packaging}
                                                                         onChange={(e) =>
                                                                             updateChildMedication(row.key, {
@@ -1250,7 +1250,6 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                     <DiagnosisPicker
                                         label="Diagnosis (ICD-10)"
                                         placeholder="Cari / ketik diagnosis..."
-                                        diagnoses={diagnoses}
                                         selected={data.diagnoses.filter((d) => d.type === 'primary')}
                                         onChange={(rows) => setDiagnosisType('primary', rows)}
                                     />
@@ -1258,7 +1257,6 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                     <DiagnosisPicker
                                         label="Diagnosis 2 (ICD-10)"
                                         placeholder="Cari / ketik diagnosis banding..."
-                                        diagnoses={diagnoses}
                                         selected={data.diagnoses.filter((d) => d.type === 'differential')}
                                         onChange={(rows) => setDiagnosisType('differential', rows)}
                                     />
@@ -1391,7 +1389,9 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                                                         signa: e.target.value,
                                                                     })
                                                                 }
-                                                                placeholder="3x1"
+                                                                required
+                                                                aria-invalid={signaMissing && !row.signa.trim()}
+                                                                placeholder="mis. 3x1"
                                                             />
                                                         </TableCell>
                                                         <TableCell>
@@ -1409,6 +1409,12 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                                             )}
                                         </TableBody>
                                     </Table>
+
+                                    {signaMissing && (
+                                        <p role="alert" className="text-sm text-destructive">
+                                            Signa wajib diisi untuk setiap obat.
+                                        </p>
+                                    )}
 
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <Button type="button" disabled={processing} onClick={() => submit('finish')}>
@@ -1677,12 +1683,12 @@ export function MedicalRecordForm(props: MedicalRecordFormProps) {
                         <DialogDescription>Daftar rekam medis pasien ({activePatient?.mr}).</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-3">
-                        {patientHistory.length === 0 ? (
+                        {ownHistory.length === 0 ? (
                             <p className="text-sm text-muted-foreground">
                                 Belum ada riwayat rekam medis untuk pasien ini.
                             </p>
                         ) : (
-                            patientHistory.map((item) => (
+                            ownHistory.map((item) => (
                                 <div key={item.id} className="rounded-lg border p-3 text-sm">
                                     <div className="mb-2 flex items-center justify-between">
                                         <span className="font-medium">
@@ -1805,18 +1811,17 @@ function diagnosisLabel(code: string, name: string): string {
 function DiagnosisPicker({
     label,
     placeholder,
-    diagnoses,
     selected,
     onChange,
 }: {
     label: string;
     placeholder: string;
-    diagnoses: DiagnosisOption[];
     selected: DiagnosisRow[];
     onChange: (rows: DiagnosisRow[]) => void;
 }) {
     const anchor = useComboboxAnchor();
     const [query, setQuery] = useState('');
+    const diagnoses = useRemoteSearch<DiagnosisOption>('/diagnoses/search', query);
 
     const choiceMap = useMemo(() => {
         const choices = new Map<string, DiagnosisChoice>();
@@ -1896,7 +1901,7 @@ function DiagnosisPicker({
                     if (!q) return true;
                     const choice = choiceMap.get(String(key));
                     if (!choice) return String(key).toLowerCase().includes(q);
-                    return choice.code.toLowerCase().includes(q) || choice.name.toLowerCase().includes(q);
+                    return !choice.custom || diagnosisLabel(choice.code, choice.name).toLowerCase().includes(q);
                 }}
             >
                 <ComboboxChips ref={anchor} className="w-full max-w-xl">
@@ -1924,7 +1929,7 @@ function DiagnosisPicker({
                     )}
                 </ComboboxChips>
                 <ComboboxContent anchor={anchor}>
-                    <ComboboxEmpty>Tidak ada diagnosis ditemukan.</ComboboxEmpty>
+                    <ComboboxEmpty>Ketik kode atau nama diagnosis.</ComboboxEmpty>
                     <ComboboxList>
                         {(key: string) => {
                             const choice = choiceMap.get(key);

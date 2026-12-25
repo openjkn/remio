@@ -26,6 +26,9 @@ func Show(r *web.Request) *web.Response {
 		Where("clinic_id", "=", patient.ClinicID).
 		Where("patient_id", "=", patient.ID)
 
+	if user := models.CurrentUser(r); !user.IsAdmin() {
+		query = query.WhereRaw("(doctor_id = ? OR doctor_id IS NULL)", user.ID)
+	}
 	if raw := strings.TrimSpace(r.URL.Query().Get("record_id")); raw != "" {
 		if id, err := strconv.ParseInt(raw, 10, 64); err == nil {
 			query = query.Where("id", "=", id)

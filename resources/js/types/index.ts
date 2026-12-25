@@ -217,6 +217,7 @@ export interface MedicalRecord {
     created_at: string;
     updated_at: string;
     clinic?: Clinic;
+    visit?: Visit;
     patient?: Patient;
     doctor?: User;
     diagnoses?: MedicalRecordDiagnosis[];
@@ -365,13 +366,38 @@ export interface DoctorProfile {
     gender: string | null;
     birth_date: string | null;
     address: string | null;
+    province_id: number | null;
+    regency_id: number | null;
     photo_path: string | null;
     user?: User;
     specialist?: Specialist;
 }
 
+export interface Province {
+    id: number;
+    code: string;
+    name: string;
+}
+
+export interface Regency {
+    id: number;
+    province_id: number;
+    code: string;
+    name: string;
+}
+
+export interface PatientDiary {
+    id: number;
+    patient_id: number;
+    title: string | null;
+    content: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
 export interface AuthAbilities {
     accessAdmin: boolean;
+    viewDoctors: boolean;
 }
 
 export interface AuthContext {
@@ -379,6 +405,7 @@ export interface AuthContext {
     currentClinic?: Clinic | null;
     clinics?: Clinic[];
     can?: AuthAbilities;
+    simulating?: boolean;
 }
 
 export interface SharedProps {

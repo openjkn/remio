@@ -1,15 +1,16 @@
 import { Link, router } from '@inertiajs/react';
-import { Lock, Pencil, Search } from 'lucide-react';
+import { Eye, FileText, Lock, Pencil, Pill, Search, Trash2, Upload } from 'lucide-react';
 import { useState } from 'react';
 
 import { FormField } from '@/components/common/form-field';
+import { PaginationBar } from '@/components/common/pagination-bar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
-import type { MedicalRecord } from '@/types';
+import type { MedicalRecord, Paginated } from '@/types';
 
 function ymd(value: Date): string {
     const y = value.getFullYear();
@@ -38,16 +39,26 @@ export default function MedicalRecordsIndex({
     records,
     filters,
 }: {
-    records: MedicalRecord[];
+    records: Paginated<MedicalRecord>;
     filters: { q?: string; date?: string };
 }) {
     const [q, setQ] = useState(filters.q ?? '');
+    const [date, setDate] = useState(filters.date ?? '');
     const [dateStart, setDateStart] = useState(defaultBackupStartYMD());
     const [dateEnd, setDateEnd] = useState(todayYMD());
 
     function handleSearch(e: React.FormEvent) {
         e.preventDefault();
-        router.get('/medical-records', q ? { q } : {}, { preserveState: true, replace: true });
+        router.get(
+            '/medical-records',
+            { ...(q && { q }), ...(date && { date }) },
+            { preserveState: true, replace: true },
+        );
+    }
+
+    function handleDelete(record: MedicalRecord) {
+        if (!window.confirm('Apakah Anda Yakin akan menghapus Rekam Medis ini?')) return;
+        router.delete(`/medical-records/${record.id}`, { preserveScroll: true });
     }
 
     function handleBackup(e: React.FormEvent) {
@@ -92,13 +103,20 @@ export default function MedicalRecordsIndex({
                     <CardHeader>
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <CardTitle className="text-base">Daftar Rekam Medis</CardTitle>
-                            <form onSubmit={handleSearch} className="flex w-full max-w-sm gap-2">
+                            <form onSubmit={handleSearch} className="flex w-full max-w-lg gap-2">
                                 <Input
                                     value={q}
                                     onChange={(e) => setQ(e.target.value)}
                                     placeholder="Cari nama atau No. RM..."
                                 />
-                                <Button type="submit" variant="outline" size="icon">
+                                <Input
+                                    type="date"
+                                    className="w-40 shrink-0"
+                                    aria-label="Tanggal periksa"
+                                    value={date}
+                                    onChange={(e) => setDate(e.target.value)}
+                                />
+                                <Button type="submit" variant="outline" size="icon" title="Cari">
                                     <Search />
                                 </Button>
                             </form>
@@ -108,7 +126,7 @@ export default function MedicalRecordsIndex({
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Tanggal</TableHead>
+                                    <TableHead>Tanggal Periksa</TableHead>
                                     <TableHead>No. RM</TableHead>
                                     <TableHead>Pasien</TableHead>
                                     <TableHead>Poli</TableHead>
@@ -118,17 +136,17 @@ export default function MedicalRecordsIndex({
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {records.length === 0 ? (
+                                {records.data.length === 0 ? (
                                     <TableRow>
                                         <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
                                             Belum ada rekam medis.
                                         </TableCell>
                                     </TableRow>
                                 ) : (
-                                    records.map((rec) => (
+                                    records.data.map((rec) => (
                                         <TableRow key={rec.id}>
                                             <TableCell className="whitespace-nowrap font-mono text-xs">
-                                                {rec.created_at.slice(0, 10)}
+                                                {(rec.visit?.visit_date ?? rec.created_at).slice(0, 10)}
                                             </TableCell>
                                             <TableCell className="font-mono text-xs">
                                                 {rec.patient?.mr ?? '-'}
@@ -155,22 +173,62 @@ export default function MedicalRecordsIndex({
                                             <TableCell className="text-right">
                                                 <div className="flex justify-end gap-1.5">
                                                     <Button
-                                                        size="xs"
+                                                        size="icon-xs"
                                                         variant="outline"
+                                                        title="Lihat"
                                                         nativeButton={false}
                                                         render={<Link href={`/medical-records/${rec.id}`} />}
                                                     >
-                                                        Detail
+                                                        <Eye />
                                                     </Button>
                                                     {!rec.locked && (
                                                         <Button
-                                                            size="xs"
+                                                            size="icon-xs"
                                                             variant="outline"
+                                                            title="Ubah"
                                                             nativeButton={false}
                                                             render={<Link href={`/medical-records/${rec.id}/edit`} />}
                                                         >
-                                                            <Pencil className="mr-1 size-3" />
-                                                            Ubah
+                                                            <Pencil />
+                                                        </Button>
+                                                    )}
+                                                    <Button
+                                                        size="icon-xs"
+                                                        variant="outline"
+                                                        title="Upload Penunjang"
+                                                        nativeButton={false}
+                                                        render={<Link href={`/medical-records/${rec.id}#penunjang`} />}
+                                                    >
+                                                        <Upload />
+                                                    </Button>
+                                                    <Button
+                                                        size="icon-xs"
+                                                        variant="outline"
+                                                        title="Unduh RM"
+                                                        nativeButton={false}
+                                                        render={<Link href={`/medical-records/${rec.id}/print`} />}
+                                                    >
+                                                        <FileText />
+                                                    </Button>
+                                                    <Button
+                                                        size="icon-xs"
+                                                        variant="outline"
+                                                        title="Resep"
+                                                        nativeButton={false}
+                                                        render={
+                                                            <Link href={`/medical-records/${rec.id}/prescription`} />
+                                                        }
+                                                    >
+                                                        <Pill />
+                                                    </Button>
+                                                    {!rec.locked && (
+                                                        <Button
+                                                            size="icon-xs"
+                                                            variant="destructive"
+                                                            title="Hapus"
+                                                            onClick={() => handleDelete(rec)}
+                                                        >
+                                                            <Trash2 />
                                                         </Button>
                                                     )}
                                                 </div>
@@ -180,6 +238,15 @@ export default function MedicalRecordsIndex({
                                 )}
                             </TableBody>
                         </Table>
+                        <PaginationBar
+                            currentPage={records.current_page}
+                            lastPage={records.last_page}
+                            total={records.total}
+                            from={records.from}
+                            to={records.to}
+                            prevPageUrl={records.prev_page_url}
+                            nextPageUrl={records.next_page_url}
+                        />
                     </CardContent>
                 </Card>
 

@@ -3,6 +3,8 @@ package dashboard
 import (
 	"database/sql"
 	"errors"
+	"regexp"
+	"strings"
 	"time"
 
 	"go.laravel.com/date"
@@ -15,6 +17,8 @@ import (
 	"app/models"
 	"app/policies"
 )
+
+var tagPattern = regexp.MustCompile(`<[^>]*>`)
 
 type QueueRow struct {
 	VisitID         int64   `json:"visit_id"`
@@ -87,10 +91,7 @@ func Show(r *web.Request) *web.Response {
 		Where("user_id", "=", user.ID).
 		First(r)
 	if err == nil {
-		completeProfile = dp.Phone != nil && *dp.Phone != "" &&
-			dp.Address != nil && *dp.Address != "" &&
-			dp.Gender != nil && *dp.Gender != "" &&
-			dp.BirthDate != nil
+		completeProfile = isProfileComplete(dp)
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return web.Fail(err)
 	}
@@ -284,43 +285,41 @@ func Show(r *web.Request) *web.Response {
 		}
 		stats.ProcedureMonth = procMonthRow.Total
 
-		// 3. Diagnosis Charts (Top 6)
+		// 3. Diagnosis charts: the ten most frequent assessments
 		type diagRow struct {
 			Name  string `db:"name"`
 			Count int    `db:"total"`
 		}
 		drRows, err := db.Select[diagRow](r,
-			`SELECT d.name AS name, COUNT(*)::int AS total
-			 FROM medical_record_diagnoses d
-			 INNER JOIN medical_records mr ON mr.id = d.medical_record_id
-			 WHERE mr.clinic_id = ? AND mr.doctor_id = ?
-			 GROUP BY d.name
-			 ORDER BY total DESC, d.name ASC
-			 LIMIT 6`,
-			clinicID, user.ID,
+			`SELECT assessment AS name, COUNT(*)::int AS total
+			 FROM medical_records
+			 WHERE doctor_id = ? AND assessment IS NOT NULL AND assessment NOT IN ('', '-')
+			 GROUP BY assessment
+			 ORDER BY total DESC, assessment ASC
+			 LIMIT 10`,
+			user.ID,
 		)
 		if err != nil {
 			return web.Fail(err)
 		}
 		for _, row := range drRows {
-			doctorDiagnoses = append(doctorDiagnoses, DiagnosisSlice{Name: row.Name, Count: row.Count})
+			doctorDiagnoses = append(doctorDiagnoses, DiagnosisSlice{Name: chartLabel(row.Name), Count: row.Count})
 		}
 
 		clinicRows, err := db.Select[diagRow](r,
-			`SELECT d.name AS name, COUNT(*)::int AS total
-			 FROM medical_record_diagnoses d
-			 INNER JOIN medical_records mr ON mr.id = d.medical_record_id
-			 WHERE mr.clinic_id = ?
-			 GROUP BY d.name
-			 ORDER BY total DESC, d.name ASC
-			 LIMIT 6`,
+			`SELECT assessment AS name, COUNT(*)::int AS total
+			 FROM medical_records
+			 WHERE clinic_id = ? AND assessment IS NOT NULL AND assessment NOT IN ('', '-')
+			 GROUP BY assessment
+			 ORDER BY total DESC, assessment ASC
+			 LIMIT 10`,
 			clinicID,
 		)
 		if err != nil {
 			return web.Fail(err)
 		}
 		for _, row := range clinicRows {
-			clinicDiagnoses = append(clinicDiagnoses, DiagnosisSlice{Name: row.Name, Count: row.Count})
+			clinicDiagnoses = append(clinicDiagnoses, DiagnosisSlice{Name: chartLabel(row.Name), Count: row.Count})
 		}
 
 		// 4. Monthly Patients (Last 12 Months)
@@ -354,12 +353,11 @@ func Show(r *web.Request) *web.Response {
 			})
 		}
 
-		// 5. Low Stock Medications (< 30)
+		// 5. Low Stock Medications (<= 30)
 		meds, err := model.Query[models.Medication]().
 			Where("clinic_id", "=", clinicID).
-			Where("stock", "<", 30).
+			Where("stock", "<=", 30).
 			OrderBy("stock").
-			Limit(12).
 			Get(r)
 		if err != nil {
 			return web.Fail(err)
@@ -425,6 +423,25 @@ func Show(r *web.Request) *web.Response {
 		"patients":          patients,
 		"doctors":           doctors,
 	})
+}
+
+func isProfileComplete(dp models.DoctorProfile) bool {
+	for _, value := range []*string{dp.Phone, dp.Address, dp.Gender, dp.Alumni, dp.Occupation} {
+		if value == nil || strings.TrimSpace(*value) == "" {
+			return false
+		}
+	}
+
+	return dp.SpecialistID != nil && dp.BirthDate != nil
+}
+
+func chartLabel(assessment string) string {
+	text := strings.Join(strings.Fields(tagPattern.ReplaceAllString(assessment, " ")), " ")
+	if runes := []rune(text); len(runes) > 50 {
+		return string(runes[:50]) + "...."
+	}
+
+	return text
 }
 
 func mapQueueRows(r *web.Request, visits []models.Visit) ([]QueueRow, error) {

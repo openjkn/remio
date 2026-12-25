@@ -8,7 +8,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
@@ -51,9 +50,6 @@ export default function MedicationsIndex({ medications, categories, filters }: M
         }
         router.delete(`/medications/${med.id}`, { preserveScroll: true });
     }
-
-    const selectClass =
-        'w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-border [&_select]:bg-card [&_select]:py-1.5';
 
     return (
         <AppLayout title="Obat" breadcrumbs={[{ title: 'Obat' }]}>
@@ -224,42 +220,47 @@ export default function MedicationsIndex({ medications, categories, filters }: M
                                             <Input
                                                 id="generic_name"
                                                 name="generic_name"
+                                                required
                                                 defaultValue={active?.generic_name ?? ''}
                                             />
                                         </FormField>
-                                        <FormField label="Golongan" htmlFor="category_id" error={errors.category_id}>
-                                            <NativeSelect
-                                                id="category_id"
-                                                name="category_id"
-                                                className={selectClass}
-                                                defaultValue={active?.category_id ? String(active.category_id) : ''}
-                                            >
-                                                <NativeSelectOption value="">-- Pilih Golongan --</NativeSelectOption>
+                                        <FormField label="Golongan" htmlFor="category" error={errors.category}>
+                                            <Input
+                                                id="category"
+                                                name="category"
+                                                list="drug_categories"
+                                                required
+                                                maxLength={255}
+                                                autoComplete="off"
+                                                placeholder="Pilih atau ketik golongan baru"
+                                                defaultValue={active?.category?.name ?? ''}
+                                            />
+                                            <datalist id="drug_categories">
                                                 {categories.map((cat) => (
-                                                    <NativeSelectOption key={cat.id} value={cat.id}>
-                                                        {cat.name}
-                                                    </NativeSelectOption>
+                                                    <option key={cat.id} value={cat.name} />
                                                 ))}
-                                            </NativeSelect>
+                                            </datalist>
                                         </FormField>
                                         <FormField label="Dosis" htmlFor="dosage" error={errors.dosage}>
                                             <Input
                                                 id="dosage"
                                                 name="dosage"
+                                                required
                                                 type="number"
                                                 step="any"
                                                 min={0}
-                                                defaultValue={active?.dosage ?? 0}
+                                                defaultValue={active?.dosage ?? ''}
                                             />
                                         </FormField>
                                         <FormField label="Kemasan" htmlFor="packaging" error={errors.packaging}>
                                             <Input
                                                 id="packaging"
                                                 name="packaging"
+                                                required
                                                 type="number"
                                                 step="any"
                                                 min={0}
-                                                defaultValue={active?.packaging ?? 0}
+                                                defaultValue={active?.packaging ?? ''}
                                             />
                                         </FormField>
                                         <FormField
@@ -290,9 +291,10 @@ export default function MedicationsIndex({ medications, categories, filters }: M
                                             <Input
                                                 id="buy_price"
                                                 name="buy_price"
+                                                required
                                                 type="number"
                                                 min={0}
-                                                defaultValue={active?.buy_price ?? 0}
+                                                defaultValue={active?.buy_price ?? ''}
                                             />
                                         </FormField>
                                         <FormField
@@ -303,9 +305,10 @@ export default function MedicationsIndex({ medications, categories, filters }: M
                                             <Input
                                                 id="sell_price"
                                                 name="sell_price"
+                                                required
                                                 type="number"
                                                 min={0}
-                                                defaultValue={active?.sell_price ?? 0}
+                                                defaultValue={active?.sell_price ?? ''}
                                             />
                                         </FormField>
                                         <FormField label="Stok" htmlFor="stock" error={errors.stock}>

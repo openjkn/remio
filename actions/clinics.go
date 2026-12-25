@@ -15,12 +15,15 @@ import (
 func CreateClinicForUser(ctx context.Context, user *models.User, name string) (models.Clinic, error) {
 	trimmed := strings.TrimSpace(name)
 	if trimmed == "" {
-		trimmed = user.Name + "'s Clinic"
+		trimmed = "Klinik " + user.Name
+		if user.Username != nil && *user.Username != "" {
+			trimmed = "Klinik " + *user.Username
+		}
 	}
 
 	baseSlug := str.Slug(trimmed)
 	if baseSlug == "" {
-		baseSlug = "clinic"
+		baseSlug = "klinik"
 	}
 	slug := fmt.Sprintf("%s-%s", baseSlug, strings.ToLower(str.Random(6)))
 
@@ -45,6 +48,10 @@ func CreateClinicForUser(ctx context.Context, user *models.User, name string) (m
 			return fmt.Errorf("create clinic owner membership: %w", err)
 		}
 
+		if err := ensureDoctorProfile(ctx, user.ID); err != nil {
+			return fmt.Errorf("create doctor profile: %w", err)
+		}
+
 		if err := model.Update(ctx, user, db.Values{"current_clinic_id": clinic.ID}); err != nil {
 			return fmt.Errorf("set user current clinic: %w", err)
 		}
@@ -56,4 +63,13 @@ func CreateClinicForUser(ctx context.Context, user *models.User, name string) (m
 	}
 
 	return clinic, nil
+}
+
+func ensureDoctorProfile(ctx context.Context, userID int64) error {
+	exists, err := model.Query[models.DoctorProfile]().Where("user_id", "=", userID).Exists(ctx)
+	if err != nil || exists {
+		return err
+	}
+
+	return model.Create(ctx, &models.DoctorProfile{UserID: userID})
 }

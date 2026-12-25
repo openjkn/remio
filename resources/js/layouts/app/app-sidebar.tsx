@@ -21,7 +21,7 @@ import {
 import { adminNavGroup, appNavGroups } from '@/config/navigation';
 import { ClinicSwitcher } from '@/layouts/app/clinic-switcher';
 import { NavUser } from '@/layouts/app/nav-user';
-import type { SharedProps } from '@/types';
+import type { AuthAbilities, SharedProps } from '@/types';
 import type { NavItem } from '@/types/navigation';
 
 function isRouteActive(href: string | undefined, url: string): boolean {
@@ -94,10 +94,11 @@ function CollapsibleNavItem({ item, url }: { item: NavItem; url: string }) {
     );
 }
 
-function filterNavItems(items: NavItem[], isAdmin: boolean): NavItem[] {
+function filterNavItems(items: NavItem[], can: AuthAbilities | undefined): NavItem[] {
     return items
-        .filter((item) => !item.adminOnly || isAdmin)
-        .map((item) => (item.children ? { ...item, children: filterNavItems(item.children, isAdmin) } : item));
+        .filter((item) => !item.adminOnly || can?.accessAdmin)
+        .filter((item) => !item.ability || can?.[item.ability])
+        .map((item) => (item.children ? { ...item, children: filterNavItems(item.children, can) } : item));
 }
 
 export function AppSidebar() {
@@ -105,7 +106,7 @@ export function AppSidebar() {
     const isAdmin = Boolean(props.auth?.can?.accessAdmin);
     const groups = (isAdmin ? [adminNavGroup] : appNavGroups).map((group) => ({
         ...group,
-        items: filterNavItems(group.items, isAdmin),
+        items: filterNavItems(group.items, props.auth?.can),
     }));
 
     return (

@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 	"app/policies"
 )
@@ -278,6 +279,8 @@ type UpdateAdminDoctorForm struct {
 	Gender           string `json:"gender"`
 	BirthDate        string `json:"birth_date"`
 	Address          string `json:"address"`
+	ProvinceID       *int64 `json:"province_id"`
+	RegencyID        *int64 `json:"regency_id"`
 	Alumni           string `json:"alumni"`
 	Occupation       string `json:"occupation"`
 }
@@ -333,6 +336,11 @@ func UpdateDoctor(r *web.Request) *web.Response {
 		birthDate = &parsed
 	}
 
+	provinceID, regencyID, err := actions.ResolveRegion(r, form.ProvinceID, form.RegencyID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	err = db.Transaction(r, func(ctx context.Context) error {
 		if _, err := db.Table("users").Where("id", "=", doctor.UserID).Update(ctx, db.Values{
 			"name":  strings.TrimSpace(form.Name),
@@ -348,6 +356,8 @@ func UpdateDoctor(r *web.Request) *web.Response {
 			"gender":            cleanOpt(&form.Gender),
 			"birth_date":        birthDate,
 			"address":           cleanOpt(&form.Address),
+			"province_id":       provinceID,
+			"regency_id":        regencyID,
 			"alumni":            cleanOpt(&form.Alumni),
 			"occupation":        cleanOpt(&form.Occupation),
 		})

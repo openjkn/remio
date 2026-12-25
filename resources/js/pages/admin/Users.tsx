@@ -64,7 +64,12 @@ export default function AdminUsers({ users, clinics, filters }: UsersIndexProps)
     }
 
     function handleDelete(user: User) {
-        if (!window.confirm(`Hapus pengguna "${user.name}"?`)) return;
+        if (
+            !window.confirm(
+                `Nonaktifkan pengguna "${user.name}"? Pengguna tidak dapat masuk lagi, tetapi datanya tetap tersimpan.`,
+            )
+        )
+            return;
         router.delete(`/admin/users/${user.id}`, { preserveScroll: true });
     }
 
@@ -130,6 +135,11 @@ export default function AdminUsers({ users, clinics, filters }: UsersIndexProps)
                                                         ? 'Admin Platform'
                                                         : (roleLabels[user.clinic_role ?? ''] ?? 'Member')}
                                                 </Badge>
+                                                {user.suspended_at && (
+                                                    <Badge variant="destructive" className="ml-1.5">
+                                                        Nonaktif
+                                                    </Badge>
+                                                )}
                                             </TableCell>
                                             <TableCell className="text-right">
                                                 <div className="flex justify-end gap-1.5">

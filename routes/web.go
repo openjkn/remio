@@ -29,6 +29,8 @@ import (
 	"app/handlers/medicationstocks"
 	"app/handlers/password"
 	"app/handlers/passwords"
+	"app/handlers/patientcards"
+	"app/handlers/patientdiaries"
 	"app/handlers/patientresumes"
 	"app/handlers/patients"
 	"app/handlers/patientschedules"
@@ -38,8 +40,10 @@ import (
 	"app/handlers/registrations"
 	"app/handlers/security"
 	"app/handlers/sessions"
+	"app/handlers/simulations"
 	"app/handlers/soaptemplates"
 	"app/handlers/sociallogin"
+	"app/handlers/terms"
 	"app/handlers/verification"
 	"app/handlers/visitqueues"
 	"app/handlers/visits"
@@ -48,6 +52,7 @@ import (
 
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/", welcome.Show).Name("home")
+	route.Get("/terms", terms.Show).Name("terms")
 
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/login", sessions.Create).Name("login")
@@ -91,6 +96,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/medical-records/create", medicalrecords.Create).Name("medical-records.create")
 		route.Get("/medical-records/max-rm", medicalrecords.MaxRM).Name("medical-records.max-rm")
 		route.Get("/medical-records/backup", medicalrecords.Backup).Name("medical-records.backup")
+		route.Get("/patients/{patient}/card", patientcards.Show).Name("patients.card")
+		route.Get("/patients/{patient}/diary", patientdiaries.Index).Name("patients.diary")
 		route.Get("/hpl/bulanan", hpl.Month).Name("hpl.month")
 		route.Get("/hpl/mingguan", hpl.Week).Name("hpl.week")
 		route.Post("/medical-records", medicalrecords.Store).Name("medical-records.store")
@@ -98,6 +105,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/medical-records/{record}", medicalrecords.Show).Name("medical-records.show")
 		route.Get("/medical-records/{record}/edit", medicalrecords.Edit).Name("medical-records.edit")
 		route.Patch("/medical-records/{record}", medicalrecords.Update).Name("medical-records.update")
+		route.Delete("/medical-records/{record}", medicalrecords.Destroy).Name("medical-records.destroy")
 		route.Post("/medical-records/{record}/lock", medicalrecordlocks.Store).Name("medical-records.lock")
 		route.Delete("/medical-records/{record}/lock", medicalrecordlocks.Destroy).Name("medical-records.unlock")
 		route.Post("/medical-records/{record}/attachments", medicalrecordattachments.Store).Name("medical-records.attachments.store")
@@ -134,6 +142,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 		route.Get("/feedbacks", feedbacks.Index).Name("feedbacks.index")
 		route.Post("/feedbacks", feedbacks.Store).Name("feedbacks.store")
+		route.Patch("/feedbacks/{feedback}", feedbacks.Update).Name("feedbacks.update")
+		route.Delete("/feedbacks/{feedback}", feedbacks.Destroy).Name("feedbacks.destroy")
 		route.Post("/feedbacks/{feedback}/replies", feedbackreplies.Store).Name("feedbacks.replies.store")
 
 		route.Get("/bantuan", help.Show).Name("help")
@@ -142,6 +152,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 		route.Get("/admin/clinics", admin.Clinics).Name("admin.clinics.index")
 		route.Post("/admin/clinics", admin.StoreClinic).Name("admin.clinics.store")
+		route.Get("/admin/clinics/{clinic}", admin.ShowClinic).Name("admin.clinics.show")
+		route.Delete("/admin/clinics/{clinic}/records", admin.ResetClinicRecords).Name("admin.clinics.records.destroy")
 		route.Patch("/admin/clinics/{clinic}", admin.UpdateClinic).Name("admin.clinics.update")
 		route.Delete("/admin/clinics/{clinic}", admin.DestroyClinic).Name("admin.clinics.destroy")
 		route.Post("/admin/clinics/{clinic}/topup", admin.Topup).Name("admin.clinics.topup")
@@ -166,12 +178,23 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Patch("/admin/doctors/{doctor}", admin.UpdateDoctor).Name("admin.doctors.update")
 		route.Delete("/admin/doctors/{doctor}", admin.DestroyDoctor).Name("admin.doctors.destroy")
 
+		route.Post("/admin/doctors/{doctor}/simulation", simulations.Store).Name("simulation.store")
+		route.Delete("/simulation", simulations.Destroy).Name("simulation.destroy")
+		route.Get("/admin/users/{user}/records.csv", admin.ExportDoctorRecords).Name("admin.users.records.export")
+		route.Get("/admin/users/{user}/soap-templates.csv", admin.ExportDoctorTemplates).Name("admin.users.templates.export")
+
+		route.Get("/admin/duplicate-records", admin.DuplicateRecords).Name("admin.duplicate-records.index")
+		route.Delete("/admin/duplicate-records", admin.DestroyDuplicateRecords).Name("admin.duplicate-records.destroy")
+
 		route.Get("/admin/specialists", admin.Specialists).Name("admin.specialists.index")
 		route.Post("/admin/specialists", admin.CreateSpecialist).Name("admin.specialists.store")
 		route.Patch("/admin/specialists/{specialist}", admin.UpdateSpecialist).Name("admin.specialists.update")
 		route.Delete("/admin/specialists/{specialist}", admin.DestroySpecialist).Name("admin.specialists.destroy")
 
-		route.Post("/admin/announcements", admin.CreateAnnouncement).Name("admin.announcements.store")
+		route.Get("/admin/announcements", admin.Announcements).Name("admin.announcements.index")
+		route.Post("/admin/announcements", admin.StoreAnnouncement).Name("admin.announcements.store")
+		route.Patch("/admin/announcements/{announcement}", admin.UpdateAnnouncement).Name("admin.announcements.update")
+		route.Delete("/admin/announcements/{announcement}", admin.DestroyAnnouncement).Name("admin.announcements.destroy")
 
 		route.Get("/patients", patients.Index).Name("patients.index")
 		route.Get("/patients/search", patients.Search).Name("patients.search")

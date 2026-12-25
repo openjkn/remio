@@ -14,22 +14,16 @@ import {
     Wallet,
     type LucideIcon,
 } from 'lucide-react';
-import { useState } from 'react';
-import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from 'recharts';
+import { useEffect, useState } from 'react';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-    ChartContainer,
-    ChartLegend,
-    ChartLegendContent,
-    ChartTooltip,
-    ChartTooltipContent,
-    type ChartConfig,
-} from '@/components/ui/chart';
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { RankedBars } from '@/components/common/ranked-bars';
 import { RegisterNewPatientSheet } from '@/components/visits/register-new-patient-sheet';
 import { RegisterVisitSheet } from '@/components/visits/register-visit-sheet';
 import { AppLayout } from '@/layouts/app/app-layout';
@@ -92,39 +86,12 @@ interface DashboardProps {
     doctors: ClinicMember[];
 }
 
-const PIE_COLORS = [
-    'var(--chart-1)',
-    'var(--chart-2)',
-    'var(--chart-3)',
-    'var(--chart-4)',
-    'var(--chart-5)',
-    '#0284c7',
-];
-
 const monthlyChartConfig: ChartConfig = {
     count: {
         label: 'Jumlah Pasien',
         color: 'var(--chart-1)',
     },
 };
-
-const lowStockChartConfig: ChartConfig = {
-    stock: {
-        label: 'Sisa Stok',
-        color: 'var(--destructive)',
-    },
-};
-
-function buildPieConfig(items: DiagnosisSlice[]): ChartConfig {
-    const cfg: ChartConfig = {};
-    items.forEach((item, index) => {
-        cfg[`diag_${index}`] = {
-            label: item.name,
-            color: PIE_COLORS[index % PIE_COLORS.length],
-        };
-    });
-    return cfg;
-}
 
 function formatRupiah(value: number): string {
     return `Rp ${(value ?? 0).toLocaleString('id-ID')}`;
@@ -155,6 +122,29 @@ function KpiCard({
     );
 }
 
+/** Refreshes the queues after a minute without input, as the legacy dashboard did. */
+function useIdleReload(delay: number, paused: boolean) {
+    useEffect(() => {
+        if (paused) return;
+        let timer = window.setTimeout(reload, delay);
+        function reload() {
+            router.reload();
+            timer = window.setTimeout(reload, delay);
+        }
+        function restart() {
+            window.clearTimeout(timer);
+            timer = window.setTimeout(reload, delay);
+        }
+        const events = ['mousemove', 'keydown', 'pointerdown', 'scroll'] as const;
+        events.forEach((name) => window.addEventListener(name, restart, { passive: true }));
+
+        return () => {
+            window.clearTimeout(timer);
+            events.forEach((name) => window.removeEventListener(name, restart));
+        };
+    }, [delay, paused]);
+}
+
 export default function Dashboard({
     remainingRM,
     isRMFull,
@@ -179,26 +169,14 @@ export default function Dashboard({
     const [registerSheetOpen, setRegisterSheetOpen] = useState(false);
     const [newPatientSheetOpen, setNewPatientSheetOpen] = useState(false);
 
+    useIdleReload(60_000, registerSheetOpen || newPatientSheetOpen);
+
     function handleCancelVisit(visitId: number) {
         if (!confirm('Apakah Anda yakin akan menghapus antrian ini?')) {
             return;
         }
         router.delete(`/visits/${visitId}`, { preserveScroll: true });
     }
-
-    const doctorPieData = doctorDiagnoses.map((d, i) => ({
-        key: `diag_${i}`,
-        name: d.name,
-        count: d.count,
-        fill: PIE_COLORS[i % PIE_COLORS.length],
-    }));
-
-    const clinicPieData = clinicDiagnoses.map((d, i) => ({
-        key: `diag_${i}`,
-        name: d.name,
-        count: d.count,
-        fill: PIE_COLORS[i % PIE_COLORS.length],
-    }));
 
     return (
         <AppLayout title="Beranda" breadcrumbs={[]}>
@@ -221,8 +199,8 @@ export default function Dashboard({
                         <AlertDescription>
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <span>
-                                    Harap lengkapi profil dokter Anda (nomor telepon, jenis kelamin, tanggal lahir, dan
-                                    alamat).
+                                    Harap lengkapi profil dokter Anda (nomor telepon, spesialis, alamat, tanggal lahir,
+                                    alumni, pekerjaan, dan jenis kelamin).
                                 </span>
                                 <Button
                                     type="button"
@@ -608,31 +586,16 @@ export default function Dashboard({
                             <CardDescription>Distribusi diagnosis terbanyak yang Anda tangani.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            {doctorPieData.length === 0 ? (
+                            {doctorDiagnoses.length === 0 ? (
                                 <p className="py-12 text-center text-sm text-muted-foreground">
                                     Belum ada data diagnosis dokter.
                                 </p>
                             ) : (
-                                <ChartContainer
-                                    config={buildPieConfig(doctorDiagnoses)}
-                                    className="mx-auto aspect-square max-h-64"
-                                >
-                                    <PieChart>
-                                        <ChartTooltip content={<ChartTooltipContent nameKey="name" />} />
-                                        <Pie
-                                            data={doctorPieData}
-                                            dataKey="count"
-                                            nameKey="key"
-                                            innerRadius={45}
-                                            strokeWidth={2}
-                                        >
-                                            {doctorPieData.map((entry) => (
-                                                <Cell key={entry.key} fill={entry.fill} />
-                                            ))}
-                                        </Pie>
-                                        <ChartLegend content={<ChartLegendContent nameKey="key" />} />
-                                    </PieChart>
-                                </ChartContainer>
+                                <RankedBars
+                                    showShare
+                                    unit="RM"
+                                    items={doctorDiagnoses.map((d, i) => ({ key: i, name: d.name, value: d.count }))}
+                                />
                             )}
                         </CardContent>
                     </Card>
@@ -643,31 +606,16 @@ export default function Dashboard({
                             <CardDescription>Distribusi diagnosis terbanyak di klinik aktif.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            {clinicPieData.length === 0 ? (
+                            {clinicDiagnoses.length === 0 ? (
                                 <p className="py-12 text-center text-sm text-muted-foreground">
                                     Belum ada data diagnosis klinik.
                                 </p>
                             ) : (
-                                <ChartContainer
-                                    config={buildPieConfig(clinicDiagnoses)}
-                                    className="mx-auto aspect-square max-h-64"
-                                >
-                                    <PieChart>
-                                        <ChartTooltip content={<ChartTooltipContent nameKey="name" />} />
-                                        <Pie
-                                            data={clinicPieData}
-                                            dataKey="count"
-                                            nameKey="key"
-                                            innerRadius={45}
-                                            strokeWidth={2}
-                                        >
-                                            {clinicPieData.map((entry) => (
-                                                <Cell key={entry.key} fill={entry.fill} />
-                                            ))}
-                                        </Pie>
-                                        <ChartLegend content={<ChartLegendContent nameKey="key" />} />
-                                    </PieChart>
-                                </ChartContainer>
+                                <RankedBars
+                                    showShare
+                                    unit="RM"
+                                    items={clinicDiagnoses.map((d, i) => ({ key: i, name: d.name, value: d.count }))}
+                                />
                             )}
                         </CardContent>
                     </Card>
@@ -694,10 +642,8 @@ export default function Dashboard({
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between">
                         <div>
-                            <CardTitle className="text-base text-destructive">
-                                Stok Obat Kurang dari 30 Sediaan
-                            </CardTitle>
-                            <CardDescription>Daftar obat dengan stok menipis (mis. &lt; 30 tablet).</CardDescription>
+                            <CardTitle className="text-base text-destructive">Stok Obat Menipis</CardTitle>
+                            <CardDescription>Daftar obat dengan stok 30 sediaan atau kurang.</CardDescription>
                         </div>
                         <Button size="xs" variant="outline" nativeButton={false} render={<Link href="/medications" />}>
                             Kelola Obat
@@ -706,18 +652,14 @@ export default function Dashboard({
                     <CardContent>
                         {lowStockMeds.length === 0 ? (
                             <p className="py-10 text-center text-sm text-muted-foreground">
-                                Semua stok obat aman (&ge; 30 sediaan).
+                                Semua stok obat aman (di atas 30 sediaan).
                             </p>
                         ) : (
-                            <ChartContainer config={lowStockChartConfig} className="h-64 w-full">
-                                <BarChart data={lowStockMeds}>
-                                    <CartesianGrid vertical={false} />
-                                    <XAxis dataKey="name" tickLine={false} axisLine={false} />
-                                    <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
-                                    <ChartTooltip content={<ChartTooltipContent />} />
-                                    <Bar dataKey="stock" fill="var(--color-stock)" radius={[6, 6, 0, 0]} />
-                                </BarChart>
-                            </ChartContainer>
+                            <RankedBars
+                                tone="destructive"
+                                unit="sediaan"
+                                items={lowStockMeds.map((m) => ({ key: m.id, name: m.name, value: m.stock }))}
+                            />
                         )}
                     </CardContent>
                 </Card>

@@ -63,6 +63,8 @@ type DoctorProfile struct {
 	Gender           *string    `json:"gender"`
 	BirthDate        *time.Time `json:"birth_date"`
 	Address          *string    `json:"address"`
+	ProvinceID       *int64     `json:"province_id"`
+	RegencyID        *int64     `json:"regency_id"`
 	PhotoPath        *string    `json:"photo_path"`
 	CreatedAt        time.Time  `json:"created_at"`
 	UpdatedAt        time.Time  `json:"updated_at"`

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
@@ -123,43 +124,37 @@ func Index(r *web.Request) *web.Response {
 	query := model.Query[models.MedicalRecord]().
 		Where("clinic_id", "=", *user.CurrentClinicID)
 
-	q := strings.TrimSpace(filters.Q)
-	if q != "" {
-		like := "%" + q + "%"
-		patients, err := model.Query[models.Patient]().
-			Where("clinic_id", "=", *user.CurrentClinicID).
-			WhereGroup(func(b *model.Builder[models.Patient]) *model.Builder[models.Patient] {
-				return b.WhereLike("name", like, false).OrWhereLike("mr", like, false)
-			}).
-			Get(r)
-		if err != nil {
-			return web.Fail(err)
-		}
-		if len(patients) == 0 {
-			query = query.Where("id", "=", -1)
-		} else {
-			ids := make([]any, 0, len(patients))
-			for _, p := range patients {
-				ids = append(ids, p.ID)
-			}
-			query = query.WhereIn("patient_id", ids)
-		}
+	if !user.IsAdmin() {
+		query = query.WhereRaw("(doctor_id = ? OR doctor_id IS NULL)", user.ID)
 	}
-	if date := strings.TrimSpace(filters.Date); date != "" {
-		query = query.WhereDate("created_at", "=", date)
+	if q := strings.TrimSpace(filters.Q); q != "" {
+		like := "%" + q + "%"
+		query = query.WhereHas("patient", func(b *model.Builder[models.Patient]) *model.Builder[models.Patient] {
+			return b.WhereGroup(func(g *model.Builder[models.Patient]) *model.Builder[models.Patient] {
+				return g.WhereLike("name", like, false).OrWhereLike("mr", like, false)
+			})
+		})
+	}
+	if raw := strings.TrimSpace(filters.Date); raw != "" {
+		day, err := time.Parse("2006-01-02", raw)
+		if err != nil {
+			return web.Invalid("date", "Format tanggal tidak valid (YYYY-MM-DD).")
+		}
+		query = query.WhereHas("visit", func(b *model.Builder[models.Visit]) *model.Builder[models.Visit] {
+			return b.Where("visit_date", "=", day.Format("2006-01-02"))
+		})
 	}
 
 	records, err := query.
-		With("patient", "doctor").
+		With("patient", "doctor", "visit").
 		OrderByDesc("id").
-		Limit(100).
-		Get(r)
+		Paginate(r, r.Page(20))
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	return inertia.Render("medical-records/Index", inertia.Props{
-		"records": records,
+		"records": records.WithQueryString(),
 		"filters": filters,
 	})
 }
@@ -324,7 +319,7 @@ func Show(r *web.Request) *web.Response {
 
 	return inertia.Render("medical-records/Show", inertia.Props{
 		"record":         record,
-		"patientHistory": patientHistory,
+		"patientHistory": redactOthersRecords(models.CurrentUser(r), patientHistory),
 	})
 }
 
@@ -382,6 +377,24 @@ func Update(r *web.Request) *web.Response {
 	return web.RedirectRoute("medical-records.show", "record", &record)
 }
 
+func Destroy(r *web.Request) *web.Response {
+	record, err := model.FromRoute[models.MedicalRecord](r, "record")
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := auth.Authorize(r, policies.DeleteMedicalRecord(&record)); err != nil {
+		return web.Fail(err)
+	}
+
+	if err := actions.DeleteMedicalRecords(r, record.ID); err != nil {
+		return web.Fail(err)
+	}
+
+	inertia.Flash(r, "status", "Rekam medis berhasil dihapus.")
+
+	return web.RedirectRoute("medical-records.index")
+}
+
 type AutocompleteQuery struct {
 	Field string `json:"field"`
 	Q     string `json:"q"`
@@ -410,27 +423,19 @@ func Autocomplete(r *web.Request) *web.Response {
 	type row struct {
 		Value *string `db:"value"`
 	}
+	q := strings.TrimSpace(query.Q)
 	rows, err := db.Select[row](r,
-		"SELECT DISTINCT "+column+" AS value FROM medical_records WHERE clinic_id = ? AND "+column+" IS NOT NULL AND "+column+" <> ''",
-		*user.CurrentClinicID,
+		"SELECT DISTINCT "+column+" AS value FROM medical_records WHERE clinic_id = ? AND "+column+" ILIKE ? ORDER BY value LIMIT 20",
+		*user.CurrentClinicID, "%"+q+"%",
 	)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	q := strings.ToLower(strings.TrimSpace(query.Q))
-	results := make([]string, 0, 20)
+	results := make([]string, 0, len(rows))
 	for _, item := range rows {
-		if item.Value == nil {
-			continue
-		}
-		value := *item.Value
-		if q != "" && !strings.Contains(strings.ToLower(value), q) {
-			continue
-		}
-		results = append(results, value)
-		if len(results) >= 20 {
-			break
+		if item.Value != nil && strings.TrimSpace(*item.Value) != "" {
+			results = append(results, *item.Value)
 		}
 	}
 
@@ -439,15 +444,6 @@ func Autocomplete(r *web.Request) *web.Response {
 
 func formProps(r *web.Request, user *models.User, patient *models.Patient) (inertia.Props, error) {
 	clinicID := *user.CurrentClinicID
-
-	patients, err := model.Query[models.Patient]().
-		Where("clinic_id", "=", clinicID).
-		OrderBy("name").
-		Limit(200).
-		Get(r)
-	if err != nil {
-		return nil, err
-	}
 
 	templates, err := model.Query[models.SoapTemplate]().
 		Where("clinic_id", "=", clinicID).
@@ -474,14 +470,18 @@ func formProps(r *web.Request, user *models.User, patient *models.Patient) (iner
 
 	var latestRecord *models.MedicalRecord
 	if len(patientHistory) > 0 {
-		latest := patientHistory[0]
-		latestRecord = &latest
+		latestRecord = &models.MedicalRecord{
+			ID:       patientHistory[0].ID,
+			WeightKg: patientHistory[0].WeightKg,
+			HeightCm: patientHistory[0].HeightCm,
+		}
 	}
+	patientHistory = redactOthersRecords(user, patientHistory)
 
 	medications, err := model.Query[models.Medication]().
 		Where("clinic_id", "=", clinicID).
 		OrderBy("brand_name").
-		Limit(500).
+		Limit(5000).
 		Get(r)
 	if err != nil {
 		return nil, err
@@ -491,18 +491,25 @@ func formProps(r *web.Request, user *models.User, patient *models.Patient) (iner
 		Where("clinic_id", "=", clinicID).
 		Where("is_mandatory", "=", false).
 		OrderBy("name").
-		Limit(500).
+		Limit(5000).
 		Get(r)
 	if err != nil {
 		return nil, err
 	}
 
-	diagnoses, err := model.Query[models.Diagnosis]().
-		OrderBy("code").
-		Limit(1000).
-		Get(r)
+	type packagingRow struct {
+		Packaging float64 `db:"packaging"`
+	}
+	packagingRows, err := db.Select[packagingRow](r,
+		"SELECT DISTINCT packaging FROM medications WHERE clinic_id = ? AND packaging > 0 ORDER BY packaging",
+		clinicID,
+	)
 	if err != nil {
 		return nil, err
+	}
+	packagings := make([]float64, 0, len(packagingRows))
+	for _, row := range packagingRows {
+		packagings = append(packagings, row.Packaging)
 	}
 
 	specialtyType, err := actions.SpecialtyForUser(r, user.ID)
@@ -511,15 +518,38 @@ func formProps(r *web.Request, user *models.User, patient *models.Patient) (iner
 	}
 
 	return inertia.Props{
-		"patients":       patients,
 		"templates":      templates,
 		"patientHistory": patientHistory,
 		"latestRecord":   latestRecord,
 		"medications":    medications,
 		"procedures":     procedures,
-		"diagnoses":      diagnoses,
+		"packagings":     packagings,
 		"specialtyType":  specialtyType,
 	}, nil
+}
+
+// redactOthersRecords keeps the history timeline complete while hiding what
+// colleagues wrote, since only the examining doctor may open a record.
+func redactOthersRecords(user *models.User, history []models.MedicalRecord) []models.MedicalRecord {
+	if user.IsAdmin() {
+		return history
+	}
+	visible := make([]models.MedicalRecord, len(history))
+	for i, record := range history {
+		if record.DoctorID != nil && *record.DoctorID != user.ID {
+			record = models.MedicalRecord{
+				ID:            record.ID,
+				ClinicID:      record.ClinicID,
+				PatientID:     record.PatientID,
+				DoctorID:      record.DoctorID,
+				SpecialtyType: record.SpecialtyType,
+				Locked:        record.Locked,
+				CreatedAt:     record.CreatedAt,
+			}
+		}
+		visible[i] = record
+	}
+	return visible
 }
 
 func loadRecordRelations(ctxContext *web.Request, record *models.MedicalRecord) error {

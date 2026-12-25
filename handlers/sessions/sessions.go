@@ -7,6 +7,7 @@ import (
 
 	"go.laravel.com/auth"
 	"go.laravel.com/inertia"
+	"go.laravel.com/model"
 	"go.laravel.com/rate"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -29,7 +30,17 @@ func (f *Login) Rules() validation.Rules {
 }
 
 func Create(r *web.Request) *web.Response {
+	announcements, err := model.Query[models.Announcement]().
+		Where("is_active", "=", true).
+		OrderByDesc("id").
+		Limit(10).
+		Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("auth/Login", inertia.Props{
+		"announcements":    announcements,
 		"canResetPassword": true,
 	})
 }

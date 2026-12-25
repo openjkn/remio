@@ -27,18 +27,6 @@ func (f *TopupClinic) Rules() validation.Rules {
 	)
 }
 
-type StoreAnnouncement struct {
-	Title string `json:"title"`
-	Body  string `json:"body"`
-}
-
-func (f *StoreAnnouncement) Rules() validation.Rules {
-	return validation.For(f,
-		rule.Field(&f.Title, rule.Required, rule.Max(255)),
-		rule.Field(&f.Body, rule.Required, rule.Max(4000)),
-	)
-}
-
 type StoreDiagnosis struct {
 	Code     string `json:"code"`
 	RootCode string `json:"root_code"`
@@ -147,32 +135,6 @@ func Topup(r *web.Request) *web.Response {
 	}
 
 	inertia.Flash(r, "status", "Kuota RM klinik berhasil ditambahkan.")
-
-	return web.Back()
-}
-
-func CreateAnnouncement(r *web.Request) *web.Response {
-	if err := auth.Authorize(r, policies.ViewAdminDashboard()); err != nil {
-		return web.Fail(err)
-	}
-
-	form, err := r.Validate[StoreAnnouncement]()
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	user := models.CurrentUser(r)
-	item := models.Announcement{
-		Title:     strings.TrimSpace(form.Title),
-		Body:      strings.TrimSpace(form.Body),
-		IsActive:  true,
-		CreatedBy: &user.ID,
-	}
-	if err := model.Create(r, &item); err != nil {
-		return web.Fail(err)
-	}
-
-	inertia.Flash(r, "status", "Pengumuman berhasil diterbitkan.")
 
 	return web.Back()
 }

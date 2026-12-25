@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/inertia"
@@ -43,24 +44,54 @@ func (f *StoreInvoice) Rules() validation.Rules {
 	)
 }
 
+type Filter struct {
+	Invoice string `json:"invoice"`
+	Q       string `json:"q"`
+	Date    string `json:"date"`
+}
+
 func Index(r *web.Request) *web.Response {
 	user := models.CurrentUser(r)
 	if user.CurrentClinicID == nil {
 		return web.RedirectRoute("clinics.index")
 	}
 
-	invoices, err := model.Query[models.Invoice]().
-		Where("clinic_id", "=", *user.CurrentClinicID).
+	filters, err := r.Query[Filter]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	query := model.Query[models.Invoice]().
+		Where("clinic_id", "=", *user.CurrentClinicID)
+	if number := strings.TrimSpace(filters.Invoice); number != "" {
+		query = query.WhereLike("invoice_number", "%"+number+"%", false)
+	}
+	if q := strings.TrimSpace(filters.Q); q != "" {
+		like := "%" + q + "%"
+		query = query.WhereHas("patient", func(b *model.Builder[models.Patient]) *model.Builder[models.Patient] {
+			return b.WhereGroup(func(g *model.Builder[models.Patient]) *model.Builder[models.Patient] {
+				return g.WhereLike("name", like, false).OrWhereLike("mr", like, false)
+			})
+		})
+	}
+	if raw := strings.TrimSpace(filters.Date); raw != "" {
+		if _, err := time.Parse("2006-01-02", raw); err != nil {
+			return web.Invalid("date", "Format tanggal tidak valid (YYYY-MM-DD).")
+		}
+		query = query.WhereDate("paid_at", "=", raw)
+	}
+
+	invoices, err := query.
 		With("patient").
 		OrderByDesc("id").
-		Limit(100).
-		Get(r)
+		Paginate(r, r.Page(20))
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	return inertia.Render("invoices/Index", inertia.Props{
-		"invoices": invoices,
+		"invoices": invoices.WithQueryString(),
+		"filters":  filters,
 	})
 }
 

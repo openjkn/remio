@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, Eye, Plus, Search, Stethoscope, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { PaginationBar } from '@/components/common/pagination-bar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
@@ -13,10 +14,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { RegisterNewPatientSheet } from '@/components/visits/register-new-patient-sheet';
 import { RegisterVisitSheet } from '@/components/visits/register-visit-sheet';
 import { AppLayout } from '@/layouts/app/app-layout';
-import type { ClinicMember, Patient, Visit } from '@/types';
+import type { ClinicMember, Paginated, Patient, Visit } from '@/types';
 
 interface VisitsIndexProps {
-    visits: Visit[];
+    visits: Paginated<Visit>;
     patients: Patient[];
     members: ClinicMember[];
     statusCounts: Record<string, number>;
@@ -30,7 +31,7 @@ interface VisitsIndexProps {
 const stageTabs = [
     { key: 'all', label: 'Semua' },
     { key: 'queued', label: 'Antri' },
-    { key: 'examining', label: 'Diperiksa' },
+    { key: 'examining', label: 'Antri & Diperiksa' },
     { key: 'pharmacy', label: 'Antri Obat' },
     { key: 'billing', label: 'Antri Bayar' },
     { key: 'completed', label: 'Selesai' },
@@ -46,11 +47,11 @@ const statusLabel: Record<string, string> = {
 };
 
 function shiftYMD(ymd: string, deltaDays: number): string {
-    const parts = ymd.split('-').map(Number);
-    if (parts.length !== 3 || parts.some(Number.isNaN)) {
-        return ymd;
-    }
-    const dt = new Date(parts[0], parts[1] - 1, parts[2] + deltaDays);
+    const now = new Date();
+    const [year, month, day] = ymd
+        ? ymd.split('-').map(Number)
+        : [now.getFullYear(), now.getMonth() + 1, now.getDate()];
+    const dt = new Date(year, month - 1, day + deltaDays);
     const y = dt.getFullYear();
     const m = String(dt.getMonth() + 1).padStart(2, '0');
     const d = String(dt.getDate()).padStart(2, '0');
@@ -64,7 +65,11 @@ export default function VisitsIndex({ visits, patients, members, statusCounts, f
     const isFirstRender = useRef(true);
 
     function changeFilter(nextStage: string, nextDate: string, nextQ: string = searchText) {
-        router.get('/visits', { stage: nextStage, date: nextDate, q: nextQ }, { preserveState: true, replace: true });
+        router.get(
+            '/visits',
+            { stage: nextStage, ...(nextDate && { date: nextDate }), ...(nextQ && { q: nextQ }) },
+            { preserveState: true, replace: true },
+        );
     }
 
     useEffect(() => {
@@ -158,31 +163,43 @@ export default function VisitsIndex({ visits, patients, members, statusCounts, f
                                 </InputGroup>
                             </div>
 
-                            <ButtonGroup>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="icon"
-                                    title="Hari sebelumnya"
-                                    onClick={() => changeFilter(filters.stage, shiftYMD(filters.date, -1))}
-                                >
-                                    <ChevronLeft className="size-4" />
-                                </Button>
-                                <DatePicker
-                                    value={filters.date}
-                                    onChange={(nextDate) => changeFilter(filters.stage, nextDate)}
-                                    className="w-40 justify-center"
-                                />
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="icon"
-                                    title="Hari berikutnya"
-                                    onClick={() => changeFilter(filters.stage, shiftYMD(filters.date, 1))}
-                                >
-                                    <ChevronRight className="size-4" />
-                                </Button>
-                            </ButtonGroup>
+                            <div className="flex flex-wrap items-center gap-2">
+                                {filters.date && (
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        onClick={() => changeFilter(filters.stage, '')}
+                                    >
+                                        Semua tanggal
+                                    </Button>
+                                )}
+                                <ButtonGroup>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="icon"
+                                        title="Hari sebelumnya"
+                                        onClick={() => changeFilter(filters.stage, shiftYMD(filters.date, -1))}
+                                    >
+                                        <ChevronLeft className="size-4" />
+                                    </Button>
+                                    <DatePicker
+                                        value={filters.date}
+                                        placeholder="Semua tanggal"
+                                        onChange={(nextDate) => changeFilter(filters.stage, nextDate)}
+                                        className="w-40 justify-center"
+                                    />
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="icon"
+                                        title="Hari berikutnya"
+                                        onClick={() => changeFilter(filters.stage, shiftYMD(filters.date, 1))}
+                                    >
+                                        <ChevronRight className="size-4" />
+                                    </Button>
+                                </ButtonGroup>
+                            </div>
                         </div>
                     </CardHeader>
                     <CardContent>
@@ -190,6 +207,7 @@ export default function VisitsIndex({ visits, patients, members, statusCounts, f
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>No.</TableHead>
+                                    <TableHead>Tanggal</TableHead>
                                     <TableHead>No. RM</TableHead>
                                     <TableHead>Nama Pasien</TableHead>
                                     <TableHead>Dokter</TableHead>
@@ -198,17 +216,20 @@ export default function VisitsIndex({ visits, patients, members, statusCounts, f
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {visits.length === 0 ? (
+                                {visits.data.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
-                                            Tidak ada antrian pada tanggal dan tahap ini.
+                                        <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
+                                            Tidak ada antrian pada tahap ini.
                                         </TableCell>
                                     </TableRow>
                                 ) : (
-                                    visits.map((visit) => {
+                                    visits.data.map((visit) => {
                                         return (
                                             <TableRow key={visit.id}>
                                                 <TableCell className="font-semibold">#{visit.queue_number}</TableCell>
+                                                <TableCell className="whitespace-nowrap font-mono text-xs">
+                                                    {visit.visit_date.slice(0, 10)}
+                                                </TableCell>
                                                 <TableCell className="font-mono text-xs">
                                                     {visit.patient?.mr ?? '-'}
                                                 </TableCell>
@@ -308,6 +329,15 @@ export default function VisitsIndex({ visits, patients, members, statusCounts, f
                                 )}
                             </TableBody>
                         </Table>
+                        <PaginationBar
+                            currentPage={visits.current_page}
+                            lastPage={visits.last_page}
+                            total={visits.total}
+                            from={visits.from}
+                            to={visits.to}
+                            prevPageUrl={visits.prev_page_url}
+                            nextPageUrl={visits.next_page_url}
+                        />
                     </CardContent>
                 </Card>
             </div>

@@ -55,9 +55,15 @@ func TestMedicationCRUDAndStockHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	category := models.DrugCategory{Name: "Golongan Uji"}
+	if err := model.Create(client.Context(), &category); err != nil {
+		t.Fatal(err)
+	}
+
 	client.ActingAs(&owner).
 		From("/medications").
 		Post("/medications", url.Values{
+			"category":     {category.Name},
 			"brand_name":   {"Paracetamol Uji"},
 			"manufacturer": {"Pabrik Uji"},
 			"generic_name": {"Paracetamol"},
@@ -82,6 +88,7 @@ func TestMedicationCRUDAndStockHistory(t *testing.T) {
 	client.ActingAs(&owner).
 		From("/medications").
 		Patch(fmt.Sprintf("/medications/%d", med.ID), url.Values{
+			"category":     {category.Name},
 			"brand_name":   {"Paracetamol Uji Edit"},
 			"manufacturer": {"Pabrik Uji"},
 			"generic_name": {"Paracetamol"},
@@ -307,7 +314,7 @@ func TestDoctorQueueVisibilityIsLimitedToAssignedVisits(t *testing.T) {
 		AssertOK().
 		AssertInertia("visits/Index").
 		AssertInertiaMatches(func(props *webtest.JSON) {
-			props.Count("visits", 1).First("visits", func(v *webtest.JSON) {
+			props.Count("visits.data", 1).First("visits.data", func(v *webtest.JSON) {
 				v.Equals("doctor_id", doctor.ID).Etc()
 			})
 		})
@@ -317,7 +324,7 @@ func TestDoctorQueueVisibilityIsLimitedToAssignedVisits(t *testing.T) {
 		AssertOK().
 		AssertInertia("visits/Index").
 		AssertInertiaMatches(func(props *webtest.JSON) {
-			props.Count("visits", 2)
+			props.Count("visits.data", 2)
 		})
 
 	client.ActingAs(&doctor).

@@ -45,8 +45,10 @@ func TestClinicMembersCanCRUDAndSearchPatients(t *testing.T) {
 	client.ActingAs(&owner).Get(fmt.Sprintf("/patients/%d", patient.ID)).AssertOK().AssertInertia("patients/Show")
 
 	client.ActingAs(&owner).Patch(fmt.Sprintf("/patients/%d", patient.ID), url.Values{
-		"mr":   {patient.MR},
-		"name": {"Budi Santoso Updated"},
+		"mr":         {patient.MR},
+		"name":       {"Budi Santoso Updated"},
+		"birth_date": {"1990-05-12"},
+		"gender":     {"Laki-Laki"},
 	}).AssertRedirect(fmt.Sprintf("/patients/%d", patient.ID))
 
 	client.AssertDatabaseHas("patients", db.Values{

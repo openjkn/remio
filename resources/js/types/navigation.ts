@@ -1,3 +1,4 @@
+import type { AuthAbilities } from '@/types';
 import type { LucideIcon } from 'lucide-react';
 
 export interface NavItem {
@@ -6,6 +7,7 @@ export interface NavItem {
     icon?: LucideIcon;
     badge?: string;
     adminOnly?: boolean;
+    ability?: keyof AuthAbilities;
     children?: NavItem[];
 }
 

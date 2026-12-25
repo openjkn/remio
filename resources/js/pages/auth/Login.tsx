@@ -1,5 +1,5 @@
 import { Form, Link } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { SocialLoginButtons } from '@/components/auth/social-login-buttons';
 import { FormField } from '@/components/common/form-field';
@@ -8,12 +8,34 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { AuthLayout } from '@/layouts/auth/auth-layout';
+import type { Announcement } from '@/types';
 
 interface LoginProps {
     canResetPassword?: boolean;
+    announcements?: Announcement[];
 }
 
-export default function Login({ canResetPassword = true }: LoginProps) {
+function AnnouncementRotator({ announcements }: { announcements: Announcement[] }) {
+    const [index, setIndex] = useState(0);
+
+    useEffect(() => {
+        if (announcements.length < 2) return;
+        const timer = window.setInterval(() => setIndex((i) => (i + 1) % announcements.length), 5000);
+        return () => window.clearInterval(timer);
+    }, [announcements.length]);
+
+    const current = announcements[index];
+    if (!current) return null;
+
+    return (
+        <div className="rounded-lg border bg-muted/40 p-3 text-sm">
+            <p className="font-medium">{current.title}</p>
+            <p className="mt-1 whitespace-pre-line text-muted-foreground">{current.body}</p>
+        </div>
+    );
+}
+
+export default function Login({ canResetPassword = true, announcements = [] }: LoginProps) {
     const [remember, setRemember] = useState(true);
 
     return (
@@ -85,6 +107,8 @@ export default function Login({ canResetPassword = true }: LoginProps) {
                         </>
                     )}
                 </Form>
+
+                <AnnouncementRotator announcements={announcements} />
 
                 <SocialLoginButtons label="Masuk dengan Google" />
             </div>

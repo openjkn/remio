@@ -43,7 +43,7 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("settings/AccessHistory", inertia.Props{
-		"histories": histories,
+		"histories": histories.WithQueryString(),
 		"filters":   filters,
 	})
 }

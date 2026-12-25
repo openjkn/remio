@@ -103,7 +103,18 @@ export default function Register() {
                                         htmlFor="terms"
                                         className="text-sm leading-snug font-normal text-muted-foreground"
                                     >
-                                        Saya menyetujui Syarat &amp; Ketentuan yang berlaku
+                                        <span>
+                                            Saya menyetujui{' '}
+                                            <a
+                                                href="/terms"
+                                                target="_blank"
+                                                rel="noopener"
+                                                className="text-primary hover:underline"
+                                            >
+                                                Syarat &amp; Ketentuan
+                                            </a>{' '}
+                                            yang berlaku
+                                        </span>
                                     </Label>
                                 </div>
                                 {errors.terms && <FieldError>{errors.terms}</FieldError>}

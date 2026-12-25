@@ -32,6 +32,17 @@ type Patient struct {
 	Schedules []PatientSchedule `json:"schedules,omitzero" model:"has_many"`
 }
 
+// PatientDiary is a note the patient wrote in the legacy companion app.
+type PatientDiary struct {
+	ID        int64     `json:"id"`
+	PatientID int64     `json:"patient_id"`
+	Title     *string   `json:"title"`
+	Content   *string   `json:"content"`
+	LegacyID  *int64    `json:"-"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
 type PatientSchedule struct {
 	ID        int64     `json:"id"`
 	ClinicID  int64     `json:"clinic_id"`

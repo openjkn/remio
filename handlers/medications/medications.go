@@ -2,8 +2,9 @@ package medications
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
@@ -28,7 +29,7 @@ type MedicationForm struct {
 	GenericName   string  `json:"generic_name"`
 	Manufacturer  string  `json:"manufacturer"`
 	Specification string  `json:"specification"`
-	CategoryID    string  `json:"category_id"`
+	Category      string  `json:"category"`
 	Dosage        float64 `json:"dosage"`
 	Packaging     float64 `json:"packaging"`
 	BuyPrice      int64   `json:"buy_price"`
@@ -41,7 +42,12 @@ type MedicationForm struct {
 func (f *MedicationForm) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.BrandName, rule.Required, rule.Max(255)),
-		rule.Field(&f.GenericName, rule.Max(500)),
+		rule.Field(&f.GenericName, rule.Required, rule.Max(500)),
+		rule.Field(&f.Category, rule.Required, rule.Max(255)),
+		rule.Field(&f.Dosage, rule.Required, rule.Min(0)),
+		rule.Field(&f.Packaging, rule.Required, rule.Min(0)),
+		rule.Field(&f.BuyPrice, rule.Required, rule.Min(0)),
+		rule.Field(&f.SellPrice, rule.Required, rule.Min(0)),
 		rule.Field(&f.Manufacturer, rule.Max(255)),
 	)
 }
@@ -82,7 +88,7 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("medications/Index", inertia.Props{
-		"medications": medications,
+		"medications": medications.WithQueryString(),
 		"categories":  categories,
 		"filters":     filters,
 	})
@@ -103,9 +109,9 @@ func Store(r *web.Request) *web.Response {
 	if invalid != nil {
 		return invalid
 	}
-	categoryID, invalid := resolveCategory(r, form.CategoryID)
-	if invalid != nil {
-		return invalid
+	categoryID, err := resolveCategory(r, form.Category)
+	if err != nil {
+		return web.Fail(err)
 	}
 
 	med := models.Medication{
@@ -150,9 +156,9 @@ func Update(r *web.Request) *web.Response {
 	if invalid != nil {
 		return invalid
 	}
-	categoryID, invalid := resolveCategory(r, form.CategoryID)
-	if invalid != nil {
-		return invalid
+	categoryID, err := resolveCategory(r, form.Category)
+	if err != nil {
+		return web.Fail(err)
 	}
 
 	user := models.CurrentUser(r)
@@ -274,18 +280,23 @@ func parseMedicationDates(r *web.Request, form MedicationForm) (*time.Time, *tim
 	return purchasedAt, expiresAt, nil
 }
 
-func resolveCategory(r *web.Request, raw string) (*int64, *web.Response) {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
+// resolveCategory lets clinics type any drug category, reusing the shared list
+// when the name already exists.
+func resolveCategory(ctx context.Context, name string) (*int64, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
 		return nil, nil
 	}
-	id, err := strconv.ParseInt(raw, 10, 64)
-	if err != nil || id <= 0 {
-		return nil, web.Invalid("category_id", "Golongan obat tidak valid.")
+	category, err := model.Query[models.DrugCategory]().
+		WhereRaw("LOWER(name) = LOWER(?)", name).
+		OrderByRaw("name = ? DESC", name).
+		First(ctx)
+	if errors.Is(err, sql.ErrNoRows) {
+		category = models.DrugCategory{Name: name}
+		err = model.Create(ctx, &category)
 	}
-	category, err := model.Find[models.DrugCategory](r, id)
 	if err != nil {
-		return nil, web.Invalid("category_id", "Golongan obat tidak ditemukan.")
+		return nil, err
 	}
 	return &category.ID, nil
 }

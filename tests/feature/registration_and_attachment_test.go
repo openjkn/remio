@@ -28,6 +28,7 @@ func TestPatientRegistrationWithOptionalQueueAndDeleteGuard(t *testing.T) {
 		From("/patients").
 		Post("/patients", url.Values{
 			"name":          {"Pasien Baru Antri"},
+			"birth_date":    {"1992-03-04"},
 			"gender":        {"Perempuan"},
 			"phone":         {"0811111111"},
 			"address":       {"Jl. Mawar 5"},

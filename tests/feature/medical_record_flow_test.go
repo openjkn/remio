@@ -3,6 +3,7 @@ package feature_test
 import (
 	"fmt"
 	"net/url"
+	"strings"
 	"testing"
 
 	"go.laravel.com/db"
@@ -28,8 +29,8 @@ func TestFullMedicalRecordPharmacyAndBillingFlow(t *testing.T) {
 	if err := model.Create(client.Context(), &specialist); err != nil {
 		t.Fatal(err)
 	}
-	profile := models.DoctorProfile{UserID: owner.ID, SpecialistID: &specialist.ID}
-	if err := model.Create(client.Context(), &profile); err != nil {
+	if _, err := db.Table("doctor_profiles").Where("user_id", "=", owner.ID).
+		Update(client.Context(), db.Values{"specialist_id": specialist.ID}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -209,8 +210,11 @@ func TestFullMedicalRecordPharmacyAndBillingFlow(t *testing.T) {
 	}
 
 	// Farmasi: hanya ganti obat + racik, selesaikan -> antri bayar.
-	client.ActingAs(&owner).Get(fmt.Sprintf("/visits/%d/prescription", visit.ID)).
+	pharmacyPage := client.ActingAs(&owner).Get(fmt.Sprintf("/visits/%d/prescription", visit.ID)).
 		AssertOK().AssertInertia("prescriptions/Show")
+	if !strings.Contains(pharmacyPage.Body, patient.MR) {
+		t.Error("expected the pharmacy page to identify the patient")
+	}
 
 	client.ActingAs(&owner).
 		From(fmt.Sprintf("/visits/%d/prescription", visit.ID)).
@@ -237,7 +241,7 @@ func TestFullMedicalRecordPharmacyAndBillingFlow(t *testing.T) {
 			},
 			"action": "finish",
 		}).
-		AssertRedirect(fmt.Sprintf("/visits/%d/prescription", visit.ID))
+		AssertRedirect("/visits?stage=pharmacy")
 
 	if err := model.Refresh(client.Context(), &visit); err != nil {
 		t.Fatal(err)

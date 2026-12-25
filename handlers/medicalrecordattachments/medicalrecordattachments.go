@@ -17,13 +17,17 @@ import (
 	"app/policies"
 )
 
+var allowedExtensions = []string{
+	"jpeg", "jpg", "gif", "png", "bmp", "pdf", "xls", "xlsx", "csv", "doc", "docx", "txt", "rtf",
+}
+
 type UploadForm struct {
 	File *web.Upload `json:"file"`
 }
 
 func (f *UploadForm) Rules() validation.Rules {
 	return validation.For(f,
-		rule.Field(&f.File, rule.Required, rule.File, rule.Max(2048)),
+		rule.Field(&f.File, rule.Required, rule.File, rule.Extensions(allowedExtensions...), rule.Max(2048)),
 	)
 }
 

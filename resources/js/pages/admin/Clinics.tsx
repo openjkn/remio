@@ -1,4 +1,4 @@
-import { Form, router } from '@inertiajs/react';
+import { Form, Link, router } from '@inertiajs/react';
 import { Coins, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -100,7 +100,12 @@ export default function AdminClinics({ clinics, filters }: ClinicsIndexProps) {
                                         <TableRow key={clinic.id}>
                                             <TableCell className="font-mono text-xs">{clinic.id}</TableCell>
                                             <TableCell>
-                                                <p className="font-medium">{clinic.name}</p>
+                                                <Link
+                                                    href={`/admin/clinics/${clinic.id}`}
+                                                    className="font-medium hover:text-primary hover:underline"
+                                                >
+                                                    {clinic.name}
+                                                </Link>
                                                 <p className="text-xs text-muted-foreground">
                                                     {clinic.head_of_clinic || clinic.slug}
                                                 </p>

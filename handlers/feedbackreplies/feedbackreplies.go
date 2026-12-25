@@ -52,10 +52,11 @@ func Store(r *web.Request) *web.Response {
 			return err
 		}
 
+		status := models.FeedbackStatusOpen
 		if user.IsAdmin() {
-			return model.Update(ctx, &fb, db.Values{"status": "replied"})
+			status = models.FeedbackStatusReplied
 		}
-		return nil
+		return model.Update(ctx, &fb, db.Values{"status": status})
 	})
 	if err != nil {
 		return web.Fail(err)

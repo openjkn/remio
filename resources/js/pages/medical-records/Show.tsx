@@ -1,4 +1,4 @@
-import { Form, Link, router } from '@inertiajs/react';
+import { Form, Link, router, usePage } from '@inertiajs/react';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
 import { FileText, Lock, Pencil, Printer, Trash2, Unlock, Upload } from 'lucide-react';
@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app/app-layout';
-import type { MedicalRecord } from '@/types';
+import type { MedicalRecord, SharedProps } from '@/types';
 
 const letters = [
     { slug: 'sehat', label: 'Surat Sehat' },
@@ -36,6 +36,21 @@ function formatDate(value: string | null | undefined): string {
     return format(dt, 'dd MMMM yyyy', { locale: idLocale });
 }
 
+const specialtyLabels: Record<string, string> = {
+    hpth: 'HPHT',
+    hpl: 'HPL',
+    mens_hari_ke: 'Mens Hari Ke',
+    usia_kehamilan: 'Usia Kehamilan (minggu)',
+    oklusi: 'Oklusi',
+    torus_palatinus: 'Torus Palatinus',
+    torus_mandibularis: 'Torus Mandibularis',
+    palatum: 'Palatum',
+    supernumerary_teeth: 'Supernumerary Teeth',
+    diastema: 'Diastema',
+    gigi_anomali: 'Gigi Anomali',
+    lain_lain: 'Lain-lain',
+};
+
 export default function MedicalRecordsShow({
     record,
     patientHistory = [],
@@ -43,6 +58,8 @@ export default function MedicalRecordsShow({
     record: MedicalRecord;
     patientHistory?: MedicalRecord[];
 }) {
+    const currentUserId = usePage<SharedProps>().props.auth?.user?.id;
+    const canOpen = (item: MedicalRecord) => item.doctor_id === null || item.doctor_id === currentUserId;
     const primaryDiagnoses = (record.diagnoses ?? []).filter((d) => d.type === 'primary');
     const differentialDiagnoses = (record.diagnoses ?? []).filter((d) => d.type === 'differential');
     const specialtyEntries = Object.entries(record.specialty_data ?? {}).filter(
@@ -116,6 +133,20 @@ export default function MedicalRecordsShow({
                                 Kunci RM
                             </Button>
                         )}
+                        {!record.locked && (
+                            <Button
+                                size="sm"
+                                variant="destructive"
+                                onClick={() => {
+                                    if (window.confirm('Apakah Anda Yakin akan menghapus Rekam Medis ini?')) {
+                                        router.delete(`/medical-records/${record.id}`);
+                                    }
+                                }}
+                            >
+                                <Trash2 />
+                                Hapus
+                            </Button>
+                        )}
                     </div>
                 </div>
 
@@ -128,7 +159,9 @@ export default function MedicalRecordsShow({
                                 size="xs"
                                 variant={item.id === record.id ? 'default' : 'outline'}
                                 nativeButton={false}
-                                render={<Link href={`/medical-records/${item.id}`} />}
+                                disabled={!canOpen(item)}
+                                title={canOpen(item) ? undefined : 'Diperiksa dokter lain'}
+                                render={canOpen(item) ? <Link href={`/medical-records/${item.id}`} /> : <span />}
                             >
                                 {format(new Date(item.created_at), 'dd MMMM yyyy', {
                                     locale: idLocale,
@@ -364,7 +397,9 @@ export default function MedicalRecordsShow({
                                 <CardContent className="grid gap-2 text-sm sm:grid-cols-2">
                                     {specialtyEntries.map(([key, value]) => (
                                         <p key={key}>
-                                            <span className="text-muted-foreground">{key}: </span>
+                                            <span className="text-muted-foreground">
+                                                {specialtyLabels[key] ?? key}:{' '}
+                                            </span>
                                             {String(value)}
                                         </p>
                                     ))}
@@ -469,6 +504,7 @@ export default function MedicalRecordsShow({
                                                 <TableHead>Dosis</TableHead>
                                                 <TableHead>Kemasan</TableHead>
                                                 <TableHead>Jumlah</TableHead>
+                                                <TableHead>Tablet</TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
@@ -478,6 +514,14 @@ export default function MedicalRecordsShow({
                                                     <TableCell>{c.dosage}</TableCell>
                                                     <TableCell>{c.packaging}</TableCell>
                                                     <TableCell>{c.quantity}</TableCell>
+                                                    <TableCell>
+                                                        {c.packaging > 0
+                                                            ? (
+                                                                  (c.dosage * (record.weight_kg ?? 0) * c.quantity) /
+                                                                  c.packaging
+                                                              ).toFixed(2)
+                                                            : '-'}
+                                                    </TableCell>
                                                 </TableRow>
                                             ))}
                                         </TableBody>
@@ -486,7 +530,7 @@ export default function MedicalRecordsShow({
                             </Card>
                         )}
 
-                        <Card>
+                        <Card id="penunjang" className="scroll-mt-20">
                             <CardHeader>
                                 <CardTitle className="text-base">File Penunjang</CardTitle>
                                 <CardDescription>Unggah hasil penunjang (maksimal 2 MB per file).</CardDescription>
@@ -499,7 +543,13 @@ export default function MedicalRecordsShow({
                                         resetOnSuccess
                                         className="flex flex-wrap items-center gap-2"
                                     >
-                                        <Input type="file" name="file" required className="max-w-sm" />
+                                        <Input
+                                            type="file"
+                                            name="file"
+                                            required
+                                            accept=".jpeg,.jpg,.gif,.png,.bmp,.pdf,.xls,.xlsx,.csv,.doc,.docx,.txt,.rtf"
+                                            className="max-w-sm"
+                                        />
                                         <Button type="submit" size="sm">
                                             <Upload className="mr-1 size-4" />
                                             Unggah

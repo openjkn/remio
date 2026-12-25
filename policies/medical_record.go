@@ -45,6 +45,10 @@ func UpdateMedicalRecord(record *models.MedicalRecord) auth.Ability[models.User]
 	})
 }
 
+func DeleteMedicalRecord(record *models.MedicalRecord) auth.Ability[models.User] {
+	return UpdateMedicalRecord(record)
+}
+
 func LockMedicalRecord(record *models.MedicalRecord) auth.Ability[models.User] {
 	return ViewMedicalRecord(record)
 }
@@ -56,6 +60,9 @@ func ManageSoapTemplate(tpl *models.SoapTemplate) auth.Ability[models.User] {
 			return err
 		}
 		if member == nil {
+			return auth.DenyAsNotFound()
+		}
+		if tpl.UserID != nil && *tpl.UserID != user.ID {
 			return auth.DenyAsNotFound()
 		}
 

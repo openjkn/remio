@@ -48,7 +48,8 @@ func (f *PatientForm) Rules() validation.Rules {
 		rule.Field(&f.MR, rule.Max(25)),
 		rule.Field(&f.Name, rule.Required, rule.Max(255)),
 		rule.Field(&f.NIK, rule.Max(25)),
-		rule.Field(&f.Gender, rule.Max(20)),
+		rule.Field(&f.BirthDate, rule.Required),
+		rule.Field(&f.Gender, rule.Required, rule.In("Laki-Laki", "Perempuan")),
 		rule.Field(&f.Email, rule.Max(255)),
 		rule.Field(&f.Phone, rule.Max(50)),
 		rule.Field(&f.Occupation, rule.Max(100)),
@@ -77,23 +78,18 @@ func Index(r *web.Request) *web.Response {
 			return b.WhereLike("mr", pattern, false).
 				OrWhereLike("name", pattern, false).
 				OrWhereLike("nik", pattern, false).
+				OrWhereLike("address", pattern, false).
 				OrWhereLike("phone", pattern, false)
 		})
 	}
 
-	total, err := query.Count(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	patients, err := query.OrderByDesc("id").Limit(50).Get(r)
+	patients, err := query.OrderByDesc("id").Paginate(r, r.Page(20))
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	return inertia.Render("patients/Index", inertia.Props{
-		"patients": patients,
-		"total":    total,
+		"patients": patients.WithQueryString(),
 		"filters":  filters,
 	})
 }
@@ -221,9 +217,26 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	user := models.CurrentUser(r)
+	recordsQuery := model.Query[models.MedicalRecord]().
+		Where("clinic_id", "=", patient.ClinicID).
+		Where("patient_id", "=", patient.ID)
+	if !user.IsAdmin() {
+		recordsQuery = recordsQuery.WhereRaw("(doctor_id = ? OR doctor_id IS NULL)", user.ID)
+	}
+	records, err := recordsQuery.
+		With("visit", "doctor").
+		OrderByDesc("id").
+		Limit(100).
+		Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("patients/Show", inertia.Props{
 		"patient":   patient,
 		"schedules": schedules,
+		"records":   records,
 	})
 }
 

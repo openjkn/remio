@@ -66,8 +66,10 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	visitDate := strings.TrimSpace(filters.Date)
-	if visitDate == "" {
-		visitDate = date.Now(r).Format("2006-01-02")
+	if visitDate != "" {
+		if _, err := time.Parse("2006-01-02", visitDate); err != nil {
+			return web.Invalid("date", "Format tanggal tidak valid (YYYY-MM-DD).")
+		}
 	}
 	stage := strings.TrimSpace(filters.Stage)
 	if stage == "" {
@@ -80,59 +82,62 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	baseQuery := model.Query[models.Visit]().
-		Where("clinic_id", "=", *user.CurrentClinicID).
-		Where("visit_date", "=", visitDate).
-		Where("status", "!=", models.VisitStatusCancelled)
-	if doctorOnly {
-		baseQuery = baseQuery.Where("doctor_id", "=", user.ID)
+	// Without a date every unfinished visit is listed, so patients left over
+	// from previous days stay visible until they are handled.
+	filtered := func() *model.Builder[models.Visit] {
+		query := model.Query[models.Visit]().
+			Where("clinic_id", "=", *user.CurrentClinicID).
+			Where("status", "!=", models.VisitStatusCancelled)
+		if visitDate != "" {
+			query = query.Where("visit_date", "=", visitDate)
+		}
+		if doctorOnly {
+			query = query.Where("doctor_id", "=", user.ID)
+		}
+		if q != "" {
+			like := "%" + q + "%"
+			query = query.WhereHas("patient", func(b *model.Builder[models.Patient]) *model.Builder[models.Patient] {
+				return b.WhereGroup(func(g *model.Builder[models.Patient]) *model.Builder[models.Patient] {
+					return g.WhereLike("name", like, false).OrWhereLike("mr", like, false)
+				})
+			})
+		}
+		return query
 	}
 
-	if q != "" {
-		like := "%" + q + "%"
-		matchingPatients, err := model.Query[models.Patient]().
-			Where("clinic_id", "=", *user.CurrentClinicID).
-			WhereGroup(func(g *model.Builder[models.Patient]) *model.Builder[models.Patient] {
-				return g.WhereLike("name", like, false).OrWhereLike("mr", like, false)
-			}).
-			Get(r)
+	statusCounts := map[string]int{"all": 0}
+	for _, status := range []string{
+		models.VisitStatusQueued,
+		models.VisitStatusExamining,
+		models.VisitStatusPharmacy,
+		models.VisitStatusBilling,
+		models.VisitStatusCompleted,
+	} {
+		count, err := filtered().Where("status", "=", status).Count(r)
 		if err != nil {
 			return web.Fail(err)
 		}
-		if len(matchingPatients) == 0 {
-			baseQuery = baseQuery.Where("id", "=", -1)
-		} else {
-			ids := make([]any, 0, len(matchingPatients))
-			for _, p := range matchingPatients {
-				ids = append(ids, p.ID)
-			}
-			baseQuery = baseQuery.WhereIn("patient_id", ids)
-		}
+		statusCounts[status] = count
+		statusCounts["all"] += count
 	}
+	statusCounts[models.VisitStatusExamining] += statusCounts[models.VisitStatusQueued]
 
-	allVisitsForDay, err := baseQuery.
-		With("patient", "doctor").
-		OrderBy("queue_number").
-		OrderBy("id").
-		Get(r)
+	query := filtered()
+	switch stage {
+	case "all":
+	case models.VisitStatusExamining:
+		query = query.WhereIn("status", []any{models.VisitStatusQueued, models.VisitStatusExamining})
+	default:
+		query = query.Where("status", "=", stage)
+	}
+	if visitDate == "" && (stage == "all" || stage == models.VisitStatusCompleted) {
+		query = query.OrderByDesc("visit_date").OrderByDesc("id")
+	} else {
+		query = query.OrderBy("visit_date").OrderBy("queue_number").OrderBy("id")
+	}
+	visits, err := query.With("patient", "doctor").Paginate(r, r.Page(20))
 	if err != nil {
 		return web.Fail(err)
-	}
-
-	statusCounts := map[string]int{
-		"all":                       len(allVisitsForDay),
-		models.VisitStatusQueued:    0,
-		models.VisitStatusExamining: 0,
-		models.VisitStatusPharmacy:  0,
-		models.VisitStatusBilling:   0,
-		models.VisitStatusCompleted: 0,
-	}
-	visits := make([]models.Visit, 0, len(allVisitsForDay))
-	for _, v := range allVisitsForDay {
-		statusCounts[v.Status]++
-		if stage == "all" || v.Status == stage {
-			visits = append(visits, v)
-		}
 	}
 
 	patients, err := model.Query[models.Patient]().
@@ -154,7 +159,7 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("visits/Index", inertia.Props{
-		"visits":       visits,
+		"visits":       visits.WithQueryString(),
 		"patients":     patients,
 		"members":      members,
 		"statusCounts": statusCounts,
@@ -222,19 +227,18 @@ func Store(r *web.Request) *web.Response {
 		return web.Invalid("name", "Pilih pasien lama atau isi nama pasien baru.")
 	}
 
-	var birthDate *time.Time
-	if raw := strings.TrimSpace(form.BirthDate); raw != "" {
-		parsed, err := time.Parse("2006-01-02", raw)
-		if err != nil {
-			return web.Invalid("birth_date", "Format tanggal lahir tidak valid (YYYY-MM-DD).")
-		}
-		birthDate = &parsed
+	birthDate, err := time.Parse("2006-01-02", strings.TrimSpace(form.BirthDate))
+	if err != nil {
+		return web.Invalid("birth_date", "Isi tanggal lahir pasien (YYYY-MM-DD).")
+	}
+	if form.Gender != "Laki-Laki" && form.Gender != "Perempuan" {
+		return web.Invalid("gender", "Pilih jenis kelamin pasien.")
 	}
 
 	if _, _, err := actions.RegisterPatient(r, clinicID, actions.PatientRegistration{
 		Name:         form.Name,
 		NIK:          form.NIK,
-		BirthDate:    birthDate,
+		BirthDate:    &birthDate,
 		Gender:       form.Gender,
 		Phone:        form.Phone,
 		Address:      form.Address,

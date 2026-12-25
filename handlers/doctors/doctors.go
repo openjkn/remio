@@ -41,6 +41,14 @@ func Index(r *web.Request) *web.Response {
 		return web.RedirectRoute("clinics.index")
 	}
 
+	doctorOnly, err := policies.IsDoctorOnly(r, user)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if doctorOnly {
+		return web.Abort(http.StatusForbidden)
+	}
+
 	clinic, err := model.Find[models.Clinic](r, *user.CurrentClinicID)
 	if err != nil {
 		return web.Fail(err)

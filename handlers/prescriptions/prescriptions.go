@@ -40,6 +40,10 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	if err := model.Load(r, &visit, "patient"); err != nil {
+		return web.Fail(err)
+	}
+
 	record, err := findVisitRecord(r, visit)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -60,7 +64,7 @@ func Show(r *web.Request) *web.Response {
 	medications, err := model.Query[models.Medication]().
 		Where("clinic_id", "=", visit.ClinicID).
 		OrderBy("brand_name").
-		Limit(500).
+		Limit(5000).
 		Get(r)
 	if err != nil {
 		return web.Fail(err)
@@ -90,6 +94,10 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	if record.Locked {
+		return web.Invalid("medications", "Rekam medis sudah dikunci dan tidak dapat diubah.")
+	}
+
 	form, err := r.Validate[PrescriptionForm]()
 	if err != nil {
 		return web.Fail(err)
@@ -113,6 +121,10 @@ func Update(r *web.Request) *web.Response {
 	}
 
 	inertia.Flash(r, "status", "Data resep pasien berhasil disimpan.")
+
+	if action == actions.RecordActionFinish {
+		return web.Redirect("/visits?stage=pharmacy")
+	}
 
 	return web.Back()
 }

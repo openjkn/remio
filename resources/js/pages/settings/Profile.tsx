@@ -4,6 +4,7 @@ import * as React from 'react';
 
 import { FormField } from '@/components/common/form-field';
 import { ImageCropDialog } from '@/components/common/image-crop-dialog';
+import { RegionFields } from '@/components/common/region-fields';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -22,14 +23,16 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { SettingsLayout } from '@/layouts/settings/settings-layout';
-import type { DoctorProfile, SharedProps, Specialist } from '@/types';
+import type { DoctorProfile, Province, Regency, SharedProps, Specialist } from '@/types';
 
 interface ProfileProps {
     doctorProfile: DoctorProfile | null;
     specialists: Specialist[];
+    provinces: Province[];
+    regencies: Regency[];
 }
 
-export default function Profile({ doctorProfile, specialists }: ProfileProps) {
+export default function Profile({ doctorProfile, specialists, provinces, regencies }: ProfileProps) {
     const { props } = usePage<SharedProps>();
     const user = props.auth?.user;
     const birthValue = doctorProfile?.birth_date ? doctorProfile.birth_date.slice(0, 10) : '';
@@ -228,6 +231,15 @@ export default function Profile({ doctorProfile, specialists }: ProfileProps) {
                                             defaultValue={doctorProfile?.occupation ?? ''}
                                         />
                                     </FormField>
+                                </div>
+
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <RegionFields
+                                        provinces={provinces}
+                                        regencies={regencies}
+                                        profile={doctorProfile}
+                                        errors={errors}
+                                    />
                                 </div>
 
                                 <FormField label="Alamat" htmlFor="address" error={errors.address}>

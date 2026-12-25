@@ -182,6 +182,24 @@ func (cmd *ImportLegacy) Run(ctx context.Context, c *console.Console) error {
 		return err
 	}
 
+	if err := runPhase("patient diaries", func(ctx context.Context) error {
+		return importPatientDiaries(ctx, src, patientMap, c)
+	}); err != nil {
+		return err
+	}
+
+	if err := runPhase("announcements", func(ctx context.Context) error {
+		return importAnnouncements(ctx, src, c)
+	}); err != nil {
+		return err
+	}
+
+	if err := runPhase("feedbacks", func(ctx context.Context) error {
+		return importFeedbacks(ctx, src, userMap, c)
+	}); err != nil {
+		return err
+	}
+
 	c.Success("Import data legacy selesai.")
 	return nil
 }
@@ -475,7 +493,7 @@ func importClinicCredits(ctx context.Context, src *sql.DB, clinicMap, userMap ma
 func importDoctorProfiles(ctx context.Context, src *sql.DB, userMap, specialistMap map[int64]int64, c *console.Console) error {
 	rows, err := src.QueryContext(ctx, `
 		SELECT user_id, nama, no_telp, no_telp_2, waktu_praktek, alumni, jenis_kelamin,
-		       DATE_FORMAT(tanggal_lahir, '%Y-%m-%d'), alamat, foto, spesialis
+		       DATE_FORMAT(tanggal_lahir, '%Y-%m-%d'), alamat, foto, spesialis, pekerjaan
 		FROM dokter
 	`)
 	if err != nil {
@@ -494,8 +512,9 @@ func importDoctorProfiles(ctx context.Context, src *sql.DB, userMap, specialistM
 			birthDate        sql.NullString
 			address, photo   sql.NullString
 			legacySpecialist sql.NullInt64
+			occupation       sql.NullString
 		)
-		if err := rows.Scan(&legacyUserID, &name, &phone, &phoneAlt, &schedule, &alumni, &gender, &birthDate, &address, &photo, &legacySpecialist); err != nil {
+		if err := rows.Scan(&legacyUserID, &name, &phone, &phoneAlt, &schedule, &alumni, &gender, &birthDate, &address, &photo, &legacySpecialist, &occupation); err != nil {
 			return err
 		}
 
@@ -508,6 +527,15 @@ func importDoctorProfiles(ctx context.Context, src *sql.DB, userMap, specialistM
 		}
 
 		if exists, _ := model.Query[models.DoctorProfile]().Where("user_id", "=", userID).Exists(ctx); exists {
+			// Earlier imports skipped pekerjaan; fill it in without touching edits.
+			if value := nullStringPtr(occupation); value != nil {
+				if _, err := db.Table("doctor_profiles").
+					Where("user_id", "=", userID).
+					WhereNull("occupation").
+					Update(ctx, db.Values{"occupation": *value}); err != nil {
+					return err
+				}
+			}
 			continue
 		}
 
@@ -527,6 +555,7 @@ func importDoctorProfiles(ctx context.Context, src *sql.DB, userMap, specialistM
 			PhoneAlt:         nullStringPtr(phoneAlt),
 			PracticeSchedule: nullStringPtr(schedule),
 			Alumni:           nullStringPtr(alumni),
+			Occupation:       nullStringPtr(occupation),
 			Gender:           nullStringPtr(gender),
 			BirthDate:        bd,
 			Address:          nullStringPtr(address),

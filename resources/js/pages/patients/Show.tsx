@@ -1,5 +1,5 @@
 import { Form, Link, router } from '@inertiajs/react';
-import { CalendarPlus, Pencil, Printer, Trash2 } from 'lucide-react';
+import { BookOpen, CalendarPlus, IdCard, Pencil, Printer, Trash2 } from 'lucide-react';
 
 import { FormField } from '@/components/common/form-field';
 import {
@@ -19,14 +19,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { AppLayout } from '@/layouts/app/app-layout';
-import type { Patient, PatientSchedule } from '@/types';
+import type { MedicalRecord, Patient, PatientSchedule } from '@/types';
 
 interface PatientsShowProps {
     patient: Patient;
     schedules: PatientSchedule[];
+    records: MedicalRecord[];
 }
 
-export default function PatientsShow({ patient, schedules }: PatientsShowProps) {
+export default function PatientsShow({ patient, schedules, records }: PatientsShowProps) {
     return (
         <AppLayout title={patient.name} breadcrumbs={[{ title: 'Pasien', href: '/patients' }, { title: patient.name }]}>
             <div className="space-y-6">
@@ -63,9 +64,23 @@ export default function PatientsShow({ patient, schedules }: PatientsShowProps) 
                             <Printer />
                             Resume Medis
                         </Button>
-                        <Button variant="outline" size="sm" onClick={() => window.print()}>
-                            <Printer />
-                            Cetak Kartu
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            nativeButton={false}
+                            render={<Link href={`/patients/${patient.id}/card`} />}
+                        >
+                            <IdCard />
+                            Kartu Pasien
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            nativeButton={false}
+                            render={<Link href={`/patients/${patient.id}/diary`} />}
+                        >
+                            <BookOpen />
+                            Diary Pasien
                         </Button>
                         <Button
                             variant="outline"
@@ -192,6 +207,33 @@ export default function PatientsShow({ patient, schedules }: PatientsShowProps) 
                         </CardContent>
                     </Card>
                 </div>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base">Riwayat Rekam Medis</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-2">
+                        {records.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">Belum ada rekam medis untuk pasien ini.</p>
+                        ) : (
+                            records.map((record) => (
+                                <Link
+                                    key={record.id}
+                                    href={`/medical-records/${record.id}`}
+                                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm hover:bg-accent"
+                                >
+                                    <span className="font-medium">
+                                        {(record.visit?.visit_date ?? record.created_at).slice(0, 10)}
+                                    </span>
+                                    <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                                        {record.assessment || record.chief_complaint || '-'}
+                                    </span>
+                                    <span className="text-xs text-muted-foreground">{record.doctor?.name}</span>
+                                </Link>
+                            ))
+                        )}
+                    </CardContent>
+                </Card>
 
                 <Card>
                     <CardHeader>

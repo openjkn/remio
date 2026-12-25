@@ -14,6 +14,7 @@ import (
 	"app/database/migrations"
 	"app/database/schema"
 	"app/database/seeders"
+	"app/handlers/simulations"
 	"app/jobs"
 	"app/listeners"
 	"app/middleware/accesslog"
@@ -89,6 +90,7 @@ func share(r *web.Request) (inertia.Props, error) {
 		return nil, err
 	}
 
+	doctorOnly := false
 	clinics := make([]models.Clinic, 0, len(memberships))
 	var currentClinic *models.Clinic
 	for _, m := range memberships {
@@ -99,6 +101,7 @@ func share(r *web.Request) (inertia.Props, error) {
 		if user.CurrentClinicID != nil && m.Clinic.ID == *user.CurrentClinicID {
 			c := *m.Clinic
 			currentClinic = &c
+			doctorOnly = m.Role == models.ClinicRoleDoctor && !user.IsAdmin()
 		}
 	}
 
@@ -107,7 +110,9 @@ func share(r *web.Request) (inertia.Props, error) {
 	props["auth.clinics"] = clinics
 	props["auth.can"] = map[string]bool{
 		"accessAdmin": canAdmin,
+		"viewDoctors": !doctorOnly,
 	}
+	props["auth.simulating"] = r.Session().Has(simulations.SessionKey)
 
 	return props, nil
 }

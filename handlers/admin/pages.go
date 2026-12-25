@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/hash"
 	"go.laravel.com/inertia"
@@ -15,6 +16,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 	"app/policies"
 )
@@ -128,7 +130,7 @@ func Clinics(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("admin/Clinics", inertia.Props{
-		"clinics": clinics,
+		"clinics": clinics.WithQueryString(),
 		"filters": filters,
 	})
 }
@@ -148,6 +150,10 @@ func StoreClinic(r *web.Request) *web.Response {
 	base := str.Slug(name)
 	if base == "" {
 		base = "klinik"
+	}
+
+	if form.MaxRM == 0 {
+		form.MaxRM = 100
 	}
 
 	clinic := models.Clinic{
@@ -170,7 +176,21 @@ func StoreClinic(r *web.Request) *web.Response {
 			UserID:   user.ID,
 			Role:     models.ClinicRoleOwner,
 		}
-		return model.Create(ctx, &member)
+		if err := model.Create(ctx, &member); err != nil {
+			return err
+		}
+		if err := model.Create(ctx, &models.Procedure{
+			ClinicID:    clinic.ID,
+			Name:        "Konsultasi",
+			IsMandatory: true,
+		}); err != nil {
+			return err
+		}
+		return model.Create(ctx, &models.ClinicCredit{
+			ClinicID: clinic.ID,
+			UserID:   &user.ID,
+			Amount:   clinic.MaxRM,
+		})
 	})
 	if err != nil {
 		return web.Fail(err)
@@ -297,7 +317,7 @@ func Users(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("admin/Users", inertia.Props{
-		"users":   users,
+		"users":   users.WithQueryString(),
 		"clinics": clinics,
 		"filters": filters,
 	})
@@ -415,22 +435,20 @@ func DestroyUser(r *web.Request) *web.Response {
 		return web.Back()
 	}
 
-	owned, err := model.Query[models.Clinic]().Where("owner_id", "=", target.ID).Count(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-	if owned > 0 {
-		inertia.Flash(r, "status", "Pengguna tidak dapat dihapus karena masih memiliki klinik.")
-		return web.Back()
-	}
-
-	if err := model.Delete(r, &target); err != nil {
+	if err := suspendUser(r, target.ID); err != nil {
 		return web.Fail(err)
 	}
 
-	inertia.Flash(r, "status", "Pengguna berhasil dihapus.")
+	inertia.Flash(r, "status", "Pengguna berhasil dinonaktifkan.")
 
 	return web.Back()
+}
+
+// suspendUser blocks sign-in but keeps the row, because medical records and
+// invoices still refer to the user.
+func suspendUser(ctx context.Context, userID int64) error {
+	_, err := db.Table("users").Where("id", "=", userID).Update(ctx, db.Values{"suspended_at": date.Now(ctx)})
+	return err
 }
 
 func Diagnoses(r *web.Request) *web.Response {
@@ -459,7 +477,7 @@ func Diagnoses(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("admin/Diagnoses", inertia.Props{
-		"diagnoses": diagnoses,
+		"diagnoses": diagnoses.WithQueryString(),
 		"filters":   filters,
 	})
 }
@@ -503,7 +521,7 @@ func DrugCategories(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("admin/DrugCategories", inertia.Props{
-		"categories": categories,
+		"categories": categories.WithQueryString(),
 		"filters":    filters,
 	})
 }
@@ -592,29 +610,22 @@ func Doctors(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	query := model.Query[models.DoctorProfile]().With("user", "specialist").OrderByDesc("id")
-	if q := strings.TrimSpace(filters.Q); q != "" {
-		like := "%" + q + "%"
-		users, err := model.Query[models.User]().
-			WhereGroup(func(b *model.Builder[models.User]) *model.Builder[models.User] {
-				return b.WhereLike("name", like, false).
+	q := strings.TrimSpace(filters.Q)
+	query := model.Query[models.DoctorProfile]().
+		WhereHas("user", func(b *model.Builder[models.User]) *model.Builder[models.User] {
+			b = b.WhereNull("suspended_at")
+			if q == "" {
+				return b
+			}
+			like := "%" + q + "%"
+			return b.WhereGroup(func(g *model.Builder[models.User]) *model.Builder[models.User] {
+				return g.WhereLike("name", like, false).
 					OrWhereLike("username", like, false).
 					OrWhereLike("email", like, false)
-			}).
-			Get(r)
-		if err != nil {
-			return web.Fail(err)
-		}
-		if len(users) == 0 {
-			query = query.Where("id", "=", -1)
-		} else {
-			ids := make([]any, 0, len(users))
-			for _, u := range users {
-				ids = append(ids, u.ID)
-			}
-			query = query.WhereIn("user_id", ids)
-		}
-	}
+			})
+		}).
+		With("user", "specialist").
+		OrderByDesc("id")
 
 	doctors, err := query.Paginate(r, r.Page(20))
 	if err != nil {
@@ -630,11 +641,18 @@ func Doctors(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	provinces, regencies, err := actions.Regions(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("admin/Doctors", inertia.Props{
-		"doctors":     doctors,
+		"doctors":     doctors.WithQueryString(),
 		"specialists": specialists,
 		"clinics":     clinics,
 		"filters":     filters,
+		"provinces":   provinces,
+		"regencies":   regencies,
 	})
 }
 
@@ -731,11 +749,15 @@ func DestroyDoctor(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if err := model.Delete(r, &doctor); err != nil {
+	if doctor.UserID == models.CurrentUser(r).ID {
+		inertia.Flash(r, "status", "Anda tidak dapat menghapus akun sendiri.")
+		return web.Back()
+	}
+	if err := suspendUser(r, doctor.UserID); err != nil {
 		return web.Fail(err)
 	}
 
-	inertia.Flash(r, "status", "Profil dokter berhasil dihapus.")
+	inertia.Flash(r, "status", "Dokter berhasil dinonaktifkan.")
 
 	return web.Back()
 }
@@ -761,7 +783,7 @@ func Specialists(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("admin/Specialists", inertia.Props{
-		"specialists": specialists,
+		"specialists": specialists.WithQueryString(),
 		"filters":     filters,
 	})
 }

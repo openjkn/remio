@@ -17,6 +17,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 	"app/services"
 )
@@ -43,6 +44,8 @@ type UpdateProfile struct {
 	Alumni           string `json:"alumni"`
 	Occupation       string `json:"occupation"`
 	Address          string `json:"address"`
+	ProvinceID       *int64 `json:"province_id"`
+	RegencyID        *int64 `json:"regency_id"`
 }
 
 func (f *UpdateProfile) Rules() validation.Rules {
@@ -88,7 +91,14 @@ func Edit(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	provinces, regencies, err := actions.Regions(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("settings/Profile", inertia.Props{
+		"provinces":     provinces,
+		"regencies":     regencies,
 		"doctorProfile": doctorProfile,
 		"specialists":   specialists,
 	})
@@ -123,6 +133,11 @@ func Update(r *web.Request) *web.Response {
 		birthDate = &t
 	}
 
+	provinceID, regencyID, err := actions.ResolveRegion(r, form.ProvinceID, form.RegencyID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	emailChanged := form.Email != user.Email
 
 	err = db.Transaction(r, func(ctx context.Context) error {
@@ -150,6 +165,8 @@ func Update(r *web.Request) *web.Response {
 				Alumni:           optStr(form.Alumni),
 				Occupation:       optStr(form.Occupation),
 				Address:          optStr(form.Address),
+				ProvinceID:       provinceID,
+				RegencyID:        regencyID,
 			}
 			return model.Create(ctx, &dp)
 		}
@@ -167,6 +184,8 @@ func Update(r *web.Request) *web.Response {
 			"alumni":            optStr(form.Alumni),
 			"occupation":        optStr(form.Occupation),
 			"address":           optStr(form.Address),
+			"province_id":       provinceID,
+			"regency_id":        regencyID,
 		})
 	})
 	if err != nil {

@@ -149,6 +149,7 @@ export default function PatientsCreate({ members = [] }: { members?: ClinicMembe
                             <FormField label="Tanggal Lahir" htmlFor="birth_date" error={errors.birth_date}>
                                 <Input
                                     id="birth_date"
+                                    required
                                     type="date"
                                     value={data.birth_date}
                                     onChange={(e) => setData('birth_date', e.target.value)}

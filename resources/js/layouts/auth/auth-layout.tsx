@@ -4,6 +4,7 @@ import { Head, Link } from '@inertiajs/react';
 import { AppLogo } from '@/components/common/app-logo';
 import { FlashBanner } from '@/components/common/flash-banner';
 import { ThemeToggle } from '@/components/common/theme-toggle';
+import { WhatsappLink } from '@/components/common/whatsapp-link';
 
 interface AuthLayoutProps {
     title: string;
@@ -47,7 +48,9 @@ export function AuthLayout({ title, heading, description, children, footer }: Au
                         {footer && <div className="text-center text-sm text-muted-foreground">{footer}</div>}
                     </div>
 
-                    <div />
+                    <p className="text-center text-xs text-muted-foreground">
+                        Butuh bantuan? <WhatsappLink />
+                    </p>
                 </div>
             </div>
         </>

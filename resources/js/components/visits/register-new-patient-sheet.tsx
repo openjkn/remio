@@ -142,6 +142,7 @@ export function RegisterNewPatientSheet({ open, onOpenChange, doctors }: Registe
                         <FormField label="Tanggal Lahir" htmlFor="new_birth_date" error={errors.birth_date}>
                             <Input
                                 id="new_birth_date"
+                                required
                                 type="date"
                                 value={data.birth_date}
                                 onChange={(e) => setData('birth_date', e.target.value)}

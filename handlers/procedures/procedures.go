@@ -56,7 +56,7 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("procedures/Index", inertia.Props{
-		"procedures": procedures,
+		"procedures": procedures.WithQueryString(),
 		"filters":    filters,
 	})
 }

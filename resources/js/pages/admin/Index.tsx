@@ -1,4 +1,4 @@
-import { Form, router } from '@inertiajs/react';
+import { Form, Link, router } from '@inertiajs/react';
 
 import { FormField } from '@/components/common/form-field';
 import { Badge } from '@/components/ui/badge';
@@ -110,9 +110,14 @@ export default function AdminIndex({ stats, clinics, announcements, diagnoses, s
                                 {announcements.map((a) => (
                                     <div key={a.id} className="flex justify-between">
                                         <span className="font-medium">{a.title}</span>
-                                        <Badge variant="outline">Aktif</Badge>
+                                        <Badge variant={a.is_active ? 'default' : 'outline'}>
+                                            {a.is_active ? 'Aktif' : 'Tidak aktif'}
+                                        </Badge>
                                     </div>
                                 ))}
+                                <Link href="/admin/announcements" className="text-primary hover:underline">
+                                    Kelola berita
+                                </Link>
                             </div>
                         </CardContent>
                     </Card>

@@ -1,0 +1,514 @@
+0101	01	KABUPATEN ACEH BARAT
+0102	01	KABUPATEN ACEH BARAT DAYA
+0103	01	KABUPATEN ACEH BESAR
+0104	01	KABUPATEN ACEH JAYA
+0105	01	KABUPATEN ACEH SELATAN
+0106	01	KABUPATEN ACEH SINGKIL
+0107	01	KABUPATEN ACEH TAMIANG
+0108	01	KABUPATEN ACEH TENGAH
+0109	01	KABUPATEN ACEH TENGGARA
+0110	01	KABUPATEN ACEH TIMUR
+0111	01	KABUPATEN ACEH UTARA
+0112	01	KABUPATEN BENER MERIAH
+0113	01	KABUPATEN BIREUEN
+0114	01	KABUPATEN GAYO LUES
+0115	01	KABUPATEN NAGAN RAYA
+0116	01	KABUPATEN PIDIE
+0117	01	KABUPATEN PIDIE JAYA
+0118	01	KABUPATEN SIMEULUE
+0119	01	KOTA BANDA ACEH
+0120	01	KOTA LANGSA
+0121	01	KOTA LHOKSEUMAWE
+0122	01	KOTA SABANG
+0123	01	KOTA SUBULUSSALAM
+0201	02	KABUPATEN ASAHAN
+0202	02	KABUPATEN BATUBARA
+0203	02	KABUPATEN DAIRI
+0204	02	KABUPATEN DELI SERDANG
+0205	02	KABUPATEN HUMBANG HASUNDUTAN
+0206	02	KABUPATEN KARO
+0207	02	KABUPATEN LABUHANBATU
+0208	02	KABUPATEN LABUHANBATU SELATAN
+0209	02	KABUPATEN LABUHANBATU UTARA
+0210	02	KABUPATEN LANGKAT
+0211	02	KABUPATEN MANDAILING NATAL
+0212	02	KABUPATEN NIAS
+0213	02	KABUPATEN NIAS BARAT
+0214	02	KABUPATEN NIAS SELATAN
+0215	02	KABUPATEN NIAS UTARA
+0216	02	KABUPATEN PADANG LAWAS
+0217	02	KABUPATEN PADANG LAWAS UTARA
+0218	02	KABUPATEN PAKPAK BARAT
+0219	02	KABUPATEN SAMOSIR
+0220	02	KABUPATEN SERDANG BEDAGAI
+0221	02	KABUPATEN SIMALUNGUN
+0222	02	KABUPATEN TAPANULI SELATAN
+0223	02	KABUPATEN TAPANULI TENGAH
+0224	02	KABUPATEN TAPANULI UTARA
+0225	02	KABUPATEN TOBA SAMOSIR
+0226	02	KOTA BINJAI
+0227	02	KOTA GUNUNGSITOLI
+0228	02	KOTA MEDAN
+0229	02	KOTA PADANGSIDEMPUAN
+0230	02	KOTA PEMATANGSIANTAR
+0231	02	KOTA SIBOLGA
+0232	02	KOTA TANJUNGBALAI
+0233	02	KOTA TEBING TINGGI
+0301	03	Kabupaten Agam
+0302	03	Kabupaten Dharmasraya
+0303	03	Kabupaten Kepulauan Mentawai
+0304	03	Kabupaten Lima Puluh Kota
+0305	03	Kabupaten Padang Pariaman
+0306	03	Kabupaten Pasaman
+0307	03	Kabupaten Pasaman Barat
+0308	03	Kabupaten Pesisir Selatan
+0309	03	Kabupaten Sijunjung
+0310	03	Kabupaten Solok
+0311	03	Kabupaten Solok Selatan
+0312	03	Kabupaten Tanah Datar
+0313	03	Kota Bukittinggi
+0314	03	Kota Padang
+0315	03	Kota Padangpanjang
+0316	03	Kota Pariaman
+0317	03	Kota Payakumbuh
+0318	03	Kota Sawahlunto
+0319	03	Kota Solok
+0401	04	Kabupaten Bengkalis
+0402	04	Kabupaten Indragiri Hilir
+0403	04	Kabupaten Indragiri Hulu
+0404	04	Kabupaten Kampar
+0405	04	Kabupaten Kepulauan Meranti
+0406	04	Kabupaten Kuantan Singingi
+0407	04	Kabupaten Pelalawan
+0408	04	Kabupaten Rokan Hilir
+0409	04	Kabupaten Rokan Hulu
+0410	04	Kabupaten Siak
+0411	04	Kota Dumai
+0412	04	Kota Pekanbaru
+0501	05	Kabupaten Bintan
+0502	05	Kabupaten Karimun
+0503	05	Kabupaten Kepulauan Anambas
+0504	05	Kabupaten Lingga
+0505	05	Kabupaten Natuna
+0506	05	Kota Batam
+0507	05	Kota Tanjung Pinang
+0601	06	Kabupaten Batanghari
+0602	06	Kabupaten Bungo
+0603	06	Kabupaten Kerinci
+0604	06	Kabupaten Merangin
+0605	06	Kabupaten Muaro Jambi
+0606	06	Kabupaten Sarolangun
+0607	06	Kabupaten Tanjung Jabung Barat
+0608	06	Kabupaten Tanjung Jabung Timur
+0609	06	Kabupaten Tebo
+0610	06	Kota Jambi
+0611	06	Kota Sungai Penuh
+0701	07	Kabupaten Bengkulu Selatan
+0702	07	Kabupaten Bengkulu Tengah
+0703	07	Kabupaten Bengkulu Utara
+0704	07	Kabupaten Kaur
+0705	07	Kabupaten Kepahiang
+0706	07	Kabupaten Lebong
+0707	07	Kabupaten Mukomuko
+0708	07	Kabupaten Rejang Lebong
+0709	07	Kabupaten Seluma
+0710	07	Kota Bengkulu
+0801	08	Kabupaten Banyuasin
+0802	08	Kabupaten Empat Lawang
+0803	08	Kabupaten Lahat
+0804	08	Kabupaten Muara Enim
+0805	08	Kabupaten Musi Banyuasin
+0806	08	Kabupaten Musi Rawas
+0807	08	Kabupaten Musi Rawas Utara
+0808	08	Kabupaten Ogan Ilir
+0809	08	Kabupaten Ogan Komering Ilir
+0810	08	Kabupaten Ogan Komering Ulu
+0811	08	Kabupaten Ogan Komering Ulu Se
+0812	08	Kabupaten Ogan Komering Ulu Ti
+0813	08	Kabupaten Penukal Abab Lematan
+0814	08	Kota Lubuklinggau
+0815	08	Kota Pagar Alam
+0816	08	Kota Palembang
+0817	08	Kota Prabumulih
+0901	09	Kabupaten Bangka
+0902	09	Kabupaten Bangka Barat
+0903	09	Kabupaten Bangka Selatan
+0904	09	Kabupaten Bangka Tengah
+0905	09	Kabupaten Belitung
+0906	09	Kabupaten Belitung Timur
+0907	09	Kota Pangkal Pinang
+1001	10	Kabupaten Lampung Tengah
+1002	10	Kabupaten Lampung Utara
+1003	10	Kabupaten Lampung Selatan
+1004	10	Kabupaten Lampung Barat
+1005	10	Kabupaten Lampung Timur
+1006	10	Kabupaten Mesuji
+1007	10	Kabupaten Pesawaran
+1008	10	Kabupaten Pesisir Barat
+1009	10	Kabupaten Pringsewu
+1010	10	Kabupaten Tulang Bawang
+1011	10	Kabupaten Tulang Bawang Barat
+1012	10	Kabupaten Tanggamus
+1013	10	Kabupaten Way Kanan
+1014	10	Kota Bandar Lampung
+1015	10	Kota Metro
+1101	11	Kabupaten Lebak
+1102	11	Kabupaten Pandeglang
+1103	11	Kabupaten Serang
+1104	11	Kabupaten Tangerang
+1105	11	Kota Cilegon
+1106	11	Kota Serang
+1107	11	Kota Tangerang
+1108	11	Kota Tangerang Selatan
+1201	12	Kabupaten Bandung
+1202	12	Kabupaten Bandung Barat
+1203	12	Kabupaten Bekasi
+1204	12	Kabupaten Bogor
+1205	12	Kabupaten Ciamis
+1206	12	Kabupaten Cianjur
+1207	12	Kabupaten Cirebon
+1208	12	Kabupaten Garut
+1209	12	Kabupaten Indramayu
+1210	12	Kabupaten Karawang
+1211	12	Kabupaten Kuningan
+1212	12	Kabupaten Majalengka
+1213	12	Kabupaten Pangandaran
+1214	12	Kabupaten Purwakarta
+1215	12	Kabupaten Subang
+1216	12	Kabupaten Sukabumi
+1217	12	Kabupaten Sumedang
+1218	12	Kabupaten Tasikmalaya
+1219	12	Kota Bandung
+1220	12	Kota Banjar
+1221	12	Kota Bekasi
+1222	12	Kota Bogor
+1223	12	Kota Cimahi
+1224	12	Kota Cirebon
+1225	12	Kota Depok
+1226	12	Kota Sukabumi
+1227	12	Kota Tasikmalaya
+1301	13	Kabupaten Administrasi Kepulau
+1302	13	Kota Administrasi Jakarta Bara
+1303	13	Kota Administrasi Jakarta Pusa
+1304	13	Kota Administrasi Jakarta Sela
+1305	13	Kota Administrasi Jakarta Timu
+1306	13	Kota Administrasi Jakarta Utar
+1401	14	Kabupaten Banjarnegara
+1402	14	Kabupaten Banyumas
+1403	14	Kabupaten Batang
+1404	14	Kabupaten Blora
+1405	14	Kabupaten Boyolali
+1406	14	Kabupaten Brebes
+1407	14	Kabupaten Cilacap
+1408	14	Kabupaten Demak
+1409	14	Kabupaten Grobogan
+1410	14	Kabupaten Jepara
+1411	14	Kabupaten Karanganyar
+1412	14	Kabupaten Kebumen
+1413	14	Kabupaten Kendal
+1414	14	Kabupaten Klaten
+1415	14	Kabupaten Kudus
+1416	14	Kabupaten Magelang
+1417	14	Kabupaten Pati
+1418	14	Kabupaten Pekalongan
+1419	14	Kabupaten Pemalang
+1420	14	Kabupaten Purbalingga
+1421	14	Kabupaten Purworejo
+1422	14	Kabupaten Rembang
+1423	14	Kabupaten Semarang
+1424	14	Kabupaten Sragen
+1425	14	Kabupaten Sukoharjo
+1426	14	Kabupaten Tegal
+1427	14	Kabupaten Temanggung
+1428	14	Kabupaten Wonogiri
+1429	14	Kabupaten Wonosobo
+1430	14	Kota Magelang
+1431	14	Kota Pekalongan
+1432	14	Kota Salatiga
+1433	14	Kota Semarang
+1434	14	Kota Surakarta
+1435	14	Kota Tegal
+1501	15	Kota Yogyakarta
+1502	15	Kabupaten Bantul
+1503	15	Kabupaten Kulon Progo
+1504	15	Kabupaten Gunungkidul
+1505	15	Kabupaten Sleman
+1601	16	Kabupaten Bangkalan
+1602	16	Kabupaten Banyuwangi
+1603	16	Kabupaten Blitar
+1604	16	Kabupaten Bojonegoro
+1605	16	Kabupaten Bondowoso
+1606	16	Kabupaten Gresik
+1607	16	Kabupaten Jember
+1608	16	Kabupaten Jombang
+1609	16	Kabupaten Kediri
+1610	16	Kabupaten Lamongan
+1611	16	Kabupaten Lumajang
+1612	16	Kabupaten Madiun
+1613	16	Kabupaten Magetan
+1614	16	Kabupaten Malang
+1615	16	Kabupaten Mojokerto
+1616	16	Kabupaten Nganjuk
+1617	16	Kabupaten Ngawi
+1618	16	Kabupaten Pacitan
+1619	16	Kabupaten Pamekasan
+1620	16	Kabupaten Pasuruan
+1621	16	Kabupaten Ponorogo
+1622	16	Kabupaten Probolinggo
+1623	16	Kabupaten Sampang
+1624	16	Kabupaten Sidoarjo
+1625	16	Kabupaten Situbondo
+1626	16	Kabupaten Sumenep
+1627	16	Kabupaten Trenggalek
+1628	16	Kabupaten Tuban
+1629	16	Kabupaten Tulungagung
+1630	16	Kota Batu
+1631	16	Kota Blitar
+1632	16	Kota Kediri
+1633	16	Kota Madiun
+1634	16	Kota Malang
+1635	16	Kota Mojokerto
+1636	16	Kota Pasuruan
+1637	16	Kota Probolinggo
+1638	16	Kota Surabaya
+1701	17	Kabupaten Badung
+1702	17	Kabupaten Bangli
+1703	17	Kabupaten Buleleng
+1704	17	Kabupaten Gianyar
+1705	17	Kabupaten Jembrana
+1706	17	Kabupaten Karangasem
+1707	17	Kabupaten Klungkung
+1708	17	Kabupaten Tabanan
+1709	17	Kota Denpasar
+1801	18	Kabupaten Bima
+1802	18	Kabupaten Dompu
+1803	18	Kabupaten Lombok Barat
+1804	18	Kabupaten Lombok Tengah
+1805	18	Kabupaten Lombok Timur
+1806	18	Kabupaten Lombok Utara
+1807	18	Kabupaten Sumbawa
+1808	18	Kabupaten Sumbawa Barat
+1809	18	Kota Bima
+1810	18	Kota Mataram
+1901	19	Kabupaten Alor
+1902	19	Kabupaten Belu
+1903	19	Kabupaten Ende
+1904	19	Kabupaten Flores Timur
+1905	19	Kabupaten Kupang
+1906	19	Kabupaten Lembata
+1907	19	Kabupaten Malaka
+1908	19	Kabupaten Manggarai
+1909	19	Kabupaten Manggarai Barat
+1910	19	Kabupaten Manggarai Timur
+1911	19	Kabupaten Ngada
+1912	19	Kabupaten Nagekeo
+1913	19	Kabupaten Rote Ndao
+1914	19	Kabupaten Sabu Raijua
+1915	19	Kabupaten Sikka
+1916	19	Kabupaten Sumba Barat
+1917	19	Kabupaten Sumba Barat Daya
+1918	19	Kabupaten Sumba Tengah
+1919	19	Kabupaten Sumba Timur
+1920	19	Kabupaten Timor Tengah Selatan
+1921	19	Kabupaten Timor Tengah Utara
+1922	19	Kota Kupang
+2001	20	Kabupaten Bengkayang
+2002	20	Kabupaten Kapuas Hulu
+2003	20	Kabupaten Kayong Utara
+2004	20	Kabupaten Ketapang
+2005	20	Kabupaten Kubu Raya
+2006	20	Kabupaten Landak
+2007	20	Kabupaten Melawi
+2008	20	Kabupaten Pontianak
+2009	20	Kabupaten Sambas
+2010	20	Kabupaten Sanggau
+2011	20	Kabupaten Sekadau
+2012	20	Kabupaten Sintang
+2013	20	Kota Pontianak
+2014	20	Kota Singkawang
+2101	21	Kabupaten Balangan
+2102	21	Kabupaten Banjar
+2103	21	Kabupaten Barito Kuala
+2104	21	Kabupaten Hulu Sungai Selatan
+2105	21	Kabupaten Hulu Sungai Tengah
+2106	21	Kabupaten Hulu Sungai Utara
+2107	21	Kabupaten Kotabaru
+2108	21	Kabupaten Tabalong
+2109	21	Kabupaten Tanah Bumbu
+2110	21	Kabupaten Tanah Laut
+2111	21	Kabupaten Tapin
+2112	21	Kota Banjarbaru
+2113	21	Kota Banjarmasin
+2201	22	Kabupaten Barito Selatan
+2202	22	Kabupaten Barito Timur
+2203	22	Kabupaten Barito Utara
+2204	22	Kabupaten Gunung Mas
+2205	22	Kabupaten Kapuas
+2206	22	Kabupaten Katingan
+2207	22	Kabupaten Kotawaringin Barat
+2208	22	Kabupaten Kotawaringin Timur
+2209	22	Kabupaten Lamandau
+2210	22	Kabupaten Murung Raya
+2211	22	Kabupaten Pulang Pisau
+2212	22	Kabupaten Sukamara
+2213	22	Kabupaten Seruyan
+2214	22	Kota Palangka Raya
+2301	23	Kabupaten Berau
+2302	23	Kabupaten Kutai Barat
+2303	23	Kabupaten Kutai Kartanegara
+2304	23	Kabupaten Kutai Timur
+2305	23	Kabupaten Mahakam Ulu
+2306	23	Kabupaten Paser
+2307	23	Kabupaten Penajam Paser Utara
+2308	23	Kota Balikpapan
+2309	23	Kota Bontang
+2310	23	Kota Samarinda
+2401	24	Kabupaten Bulungan
+2402	24	Kabupaten Malinau
+2403	24	Kabupaten Nunukan
+2404	24	Kabupaten Tana Tidung
+2405	24	Kota Tarakan
+2501	25	Kabupaten Boalemo
+2502	25	Kabupaten Bone Bolango
+2503	25	Kabupaten Gorontalo
+2504	25	Kabupaten Gorontalo Utara
+2505	25	Kabupaten Pohuwato
+2506	25	Kota Gorontalo
+2601	26	Kabupaten Bantaeng
+2602	26	Kabupaten Barru
+2603	26	Kabupaten Bone
+2604	26	Kabupaten Bulukumba
+2605	26	Kabupaten Enrekang
+2606	26	Kabupaten Gowa
+2607	26	Kabupaten Jeneponto
+2608	26	Kabupaten Kepulauan Selayar
+2609	26	Kabupaten Luwu
+2610	26	Kabupaten Luwu Timur
+2611	26	Kabupaten Luwu Utara
+2612	26	Kabupaten Maros
+2613	26	Kabupaten Pangkajene dan Kepul
+2614	26	Kabupaten Pinrang
+2615	26	Kabupaten Sidenreng Rappang
+2616	26	Kabupaten Sinjai
+2617	26	Kabupaten Soppeng
+2618	26	Kabupaten Takalar
+2619	26	Kabupaten Tana Toraja
+2620	26	Kabupaten Toraja Utara
+2621	26	Kabupaten Wajo
+2622	26	Kota Makassar
+2623	26	Kota Palopo
+2624	26	Kota Parepare
+2701	27	Kabupaten Bombana
+2702	27	Kabupaten Buton
+2703	27	Kabupaten Buton Selatan
+2704	27	Kabupaten Buton Tengah
+2705	27	Kabupaten Buton Utara
+2706	27	Kabupaten Kolaka
+2707	27	Kabupaten Kolaka Timur
+2708	27	Kabupaten Kolaka Utara
+2709	27	Kabupaten Konawe
+2710	27	Kabupaten Konawe Kepulauan
+2711	27	Kabupaten Konawe Selatan
+2712	27	Kabupaten Konawe Utara
+2713	27	Kabupaten Muna
+2714	27	Kabupaten Muna Barat
+2715	27	Kabupaten Wakatobi
+2716	27	Kota Bau-Bau
+2717	27	Kota Kendari
+2801	28	Kabupaten Banggai
+2802	28	Kabupaten Banggai Kepulauan
+2803	28	Kabupaten Banggai Laut
+2804	28	Kabupaten Buol
+2805	28	Kabupaten Donggala
+2806	28	Kabupaten Morowali
+2807	28	Kabupaten Morowali Utara
+2808	28	Kabupaten Parigi Moutong
+2809	28	Kabupaten Poso
+2810	28	Kabupaten Sigi
+2811	28	Kabupaten Tojo Una-Una
+2812	28	Kabupaten Toli-Toli
+2813	28	Kota Palu
+2901	29	Kabupaten Bolaang Mongondow
+2902	29	Kabupaten Bolaang Mongondow Se
+2903	29	Kabupaten Bolaang Mongondow Ti
+2904	29	Kabupaten Bolaang Mongondow Ut
+2905	29	Kabupaten Kepulauan Sangihe
+2906	29	Kabupaten Kepulauan Siau Tagul
+2907	29	Kabupaten Kepulauan Talaud
+2908	29	Kabupaten Minahasa
+2909	29	Kabupaten Minahasa Selatan
+2910	29	Kabupaten Minahasa Tenggara
+2911	29	Kabupaten Minahasa Utara
+2912	29	Kota Bitung
+2913	29	Kota Kotamobagu
+2914	29	Kota Manado
+2915	29	Kota Tomohon
+3001	30	Kabupaten Majene
+3002	30	Kabupaten Mamasa
+3003	30	Kabupaten Mamuju
+3004	30	Kabupaten Mamuju Tengah
+3005	30	Kabupaten Mamuju Utara
+3006	30	Kabupaten Polewali Mandar
+3101	31	Kabupaten Buru
+3102	31	Kabupaten Buru Selatan
+3103	31	Kabupaten Kepulauan Aru
+3104	31	Kabupaten Maluku Barat Daya
+3105	31	Kabupaten Maluku Tengah
+3106	31	Kabupaten Maluku Tenggara
+3107	31	Kabupaten Maluku Tenggara Bara
+3108	31	Kabupaten Seram Bagian Barat
+3109	31	Kabupaten Seram Bagian Timur
+3110	31	Kota Ambon
+3111	31	Kota Tual
+3201	32	Kabupaten Halmahera Barat
+3202	32	Kabupaten Halmahera Tengah
+3203	32	Kabupaten Halmahera Utara
+3204	32	Kabupaten Halmahera Selatan
+3205	32	Kabupaten Kepulauan Sula
+3206	32	Kabupaten Halmahera Timur
+3207	32	Kabupaten Pulau Morotai
+3208	32	Kabupaten Pulau Taliabu
+3209	32	Kota Ternate
+3210	32	Kota Tidore Kepulauan
+3301	33	Kabupaten Asmat
+3302	33	Kabupaten Biak Numfor
+3303	33	Kabupaten Boven Digoel
+3304	33	Kabupaten Deiyai
+3305	33	Kabupaten Dogiyai
+3306	33	Kabupaten Intan Jaya
+3307	33	Kabupaten Jayapura
+3308	33	Kabupaten Jayawijaya
+3309	33	Kabupaten Keerom
+3310	33	Kabupaten Kepulauan Yapen
+3311	33	Kabupaten Lanny Jaya
+3312	33	Kabupaten Mamberamo Raya
+3313	33	Kabupaten Mamberamo Tengah
+3314	33	Kabupaten Mappi
+3315	33	Kabupaten Merauke
+3316	33	Kabupaten Mimika
+3317	33	Kabupaten Nabire
+3318	33	Kabupaten Nduga
+3319	33	Kabupaten Paniai
+3320	33	Kabupaten Pegunungan Bintang
+3321	33	Kabupaten Puncak
+3322	33	Kabupaten Puncak Jaya
+3323	33	Kabupaten Sarmi
+3324	33	Kabupaten Supiori
+3325	33	Kabupaten Tolikara
+3326	33	Kabupaten Waropen
+3327	33	Kabupaten Yahukimo
+3328	33	Kabupaten Yalimo
+3329	33	Kota Jayapura
+3401	34	Kabupaten Fakfak
+3402	34	Kabupaten Kaimana
+3403	34	Kabupaten Manokwari
+3404	34	Kabupaten Manokwari Selatan
+3405	34	Kabupaten Maybrat
+3406	34	Kabupaten Pegunungan Arfak
+3407	34	Kabupaten Raja Ampat
+3408	34	Kabupaten Sorong
+3409	34	Kabupaten Sorong Selatan
+3410	34	Kabupaten Tambrauw
+3411	34	Kabupaten Teluk Bintuni
+3412	34	Kabupaten Teluk Wondama
+3413	34	Kota Sorong

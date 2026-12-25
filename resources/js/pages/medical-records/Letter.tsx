@@ -53,10 +53,9 @@ export default function MedicalRecordLetter({ record, letterType, title }: Lette
     const patient = record.patient;
     const doctor = record.doctor;
     const clinic = record.clinic;
-    const primary = record.diagnoses?.find((d) => d.type === 'primary');
     const rawHpth = record.specialty_data?.hpth;
     const hpth = typeof rawHpth === 'string' && rawHpth !== '' ? rawHpth : null;
-    const today = formatDateID(new Date().toISOString());
+    const today = `__________, ${formatDateID(new Date().toISOString())}`;
     const number = letterNumber(patient?.mr);
     const type = letterType ?? 'sehat';
 
@@ -113,10 +112,9 @@ export default function MedicalRecordLetter({ record, letterType, title }: Lette
                 <p>Demikian surat keterangan ini diberikan untuk diketahui dan digunakan sebagaimana mestinya.</p>
                 <div className="flex justify-between gap-4 pt-6">
                     <div className="max-w-xs text-xs">
-                        Diagnosis Pasien adalah:{' '}
-                        {primary ? `${primary.code ? `${primary.code} - ` : ''}${primary.name}` : '_______________'}
+                        Diagnosis Pasien adalah: _______________
                         <br />
-                        Diagnosis tersebut ditulis seijin pasien
+                        Diagnosis tersebut ditulis telah seijin pasien
                     </div>
                     <div className="text-center">
                         <p>{today}</p>
@@ -419,6 +417,16 @@ export default function MedicalRecordLetter({ record, letterType, title }: Lette
                             <td className="pr-2">:</td>
                             <td>{record.heart_rate ?? '-'}</td>
                         </tr>
+                        <tr>
+                            <td className="pr-2">Golongan Darah</td>
+                            <td className="pr-2">:</td>
+                            <td />
+                        </tr>
+                        <tr>
+                            <td className="pr-2">Buta Warna</td>
+                            <td className="pr-2">:</td>
+                            <td>Tidak / Ada</td>
+                        </tr>
                     </tbody>
                 </table>
                 {signature}
@@ -448,7 +456,6 @@ export default function MedicalRecordLetter({ record, letterType, title }: Lette
 
                 <div className="mx-auto max-w-3xl space-y-5 rounded-lg border bg-card p-8 text-sm leading-relaxed print:border-0 print:p-0">
                     {header}
-                    <h2 className="text-center text-base font-semibold underline">{title}</h2>
                     {body}
                 </div>
             </div>

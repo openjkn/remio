@@ -4,3 +4,4 @@
 *.go diff=golang
 *.html diff=html
 *.md diff=markdown
+database/reference/*.tsv text eol=lf

@@ -1,13 +1,16 @@
-import { Form } from '@inertiajs/react';
+import { Form, router, usePage } from '@inertiajs/react';
+import { Pencil, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 
 import { FormField } from '@/components/common/form-field';
+import { PaginationBar } from '@/components/common/pagination-bar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { AppLayout } from '@/layouts/app/app-layout';
-import type { Announcement, Feedback } from '@/types';
+import type { Announcement, Feedback, Paginated, SharedProps } from '@/types';
 
 const categoryItems = [
     { value: 'Request Fitur', label: 'Request Fitur' },
@@ -19,9 +22,17 @@ export default function FeedbacksIndex({
     feedbacks,
     announcements,
 }: {
-    feedbacks: Feedback[];
+    feedbacks: Paginated<Feedback>;
     announcements: Announcement[];
 }) {
+    const isAdmin = Boolean(usePage<SharedProps>().props.auth?.can?.accessAdmin);
+    const [editingId, setEditingId] = useState<number | null>(null);
+
+    function handleDelete(feedback: Feedback) {
+        if (!window.confirm('Hapus masukan ini beserta balasannya?')) return;
+        router.delete(`/feedbacks/${feedback.id}`, { preserveScroll: true });
+    }
+
     return (
         <AppLayout title="Feedback" breadcrumbs={[{ title: 'Feedback' }]}>
             <div className="space-y-6">
@@ -87,14 +98,75 @@ export default function FeedbacksIndex({
                 </Card>
 
                 <div className="space-y-3">
-                    {feedbacks.map((fb) => (
-                        <Card key={fb.id}>
+                    {feedbacks.data.map((fb) => (
+                        <Card
+                            key={fb.id}
+                            className={!isAdmin && fb.status === 'replied' ? 'border-primary' : undefined}
+                        >
                             <CardHeader className="flex flex-row items-center justify-between">
-                                <CardTitle className="text-sm">{fb.category}</CardTitle>
-                                <Badge variant="outline">{fb.status}</Badge>
+                                <div>
+                                    <CardTitle className="text-sm">{fb.category}</CardTitle>
+                                    <p className="text-xs text-muted-foreground">
+                                        {fb.user?.username ?? fb.user?.name} &middot;{' '}
+                                        {new Date(fb.created_at).toLocaleString('id-ID')}
+                                    </p>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                    <Badge variant={fb.status === 'replied' ? 'default' : 'outline'}>
+                                        {fb.status === 'replied' ? 'Sudah dibalas' : 'Menunggu balasan'}
+                                    </Badge>
+                                    <Button
+                                        size="icon-xs"
+                                        variant="outline"
+                                        title="Ubah"
+                                        onClick={() => setEditingId(editingId === fb.id ? null : fb.id)}
+                                    >
+                                        <Pencil />
+                                    </Button>
+                                    <Button
+                                        size="icon-xs"
+                                        variant="destructive"
+                                        title="Hapus"
+                                        onClick={() => handleDelete(fb)}
+                                    >
+                                        <Trash2 />
+                                    </Button>
+                                </div>
                             </CardHeader>
                             <CardContent className="space-y-3 text-sm">
-                                <p>{fb.message}</p>
+                                {editingId === fb.id ? (
+                                    <Form
+                                        action={`/feedbacks/${fb.id}`}
+                                        method="patch"
+                                        options={{ preserveScroll: true }}
+                                        onSuccess={() => setEditingId(null)}
+                                        className="space-y-2"
+                                    >
+                                        {({ errors, processing }) => (
+                                            <>
+                                                <input type="hidden" name="category" value={fb.category} />
+                                                <FormField
+                                                    label="Ubah Pesan"
+                                                    htmlFor={`message_${fb.id}`}
+                                                    error={errors.message}
+                                                >
+                                                    <Textarea
+                                                        id={`message_${fb.id}`}
+                                                        name="message"
+                                                        rows={3}
+                                                        defaultValue={fb.message}
+                                                        required
+                                                    />
+                                                </FormField>
+                                                <Button type="submit" size="sm" disabled={processing}>
+                                                    Simpan
+                                                </Button>
+                                            </>
+                                        )}
+                                    </Form>
+                                ) : (
+                                    <p className="whitespace-pre-line">{fb.message}</p>
+                                )}
                                 {fb.replies?.map((r) => (
                                     <div key={r.id} className="rounded-md bg-muted p-2.5 text-xs">
                                         <p className="font-semibold">
@@ -133,6 +205,15 @@ export default function FeedbacksIndex({
                             </CardContent>
                         </Card>
                     ))}
+                    <PaginationBar
+                        currentPage={feedbacks.current_page}
+                        lastPage={feedbacks.last_page}
+                        total={feedbacks.total}
+                        from={feedbacks.from}
+                        to={feedbacks.to}
+                        prevPageUrl={feedbacks.prev_page_url}
+                        nextPageUrl={feedbacks.next_page_url}
+                    />
                 </div>
             </div>
         </AppLayout>

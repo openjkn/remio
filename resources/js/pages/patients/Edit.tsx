@@ -73,6 +73,7 @@ export default function PatientsEdit({ patient }: { patient: Patient }) {
                                     <FormField label="Tanggal Lahir" htmlFor="birth_date" error={errors.birth_date}>
                                         <Input
                                             id="birth_date"
+                                            required
                                             name="birth_date"
                                             type="date"
                                             defaultValue={birthDateValue}

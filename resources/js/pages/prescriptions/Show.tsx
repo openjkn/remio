@@ -74,6 +74,7 @@ export default function PrescriptionShow({ visit, record, medications }: Prescri
             })),
         })),
     );
+    const [signaMissing, setSignaMissing] = useState(false);
     const [saving, setSaving] = useState(false);
 
     function updateMed(key: string, patch: Partial<MedRow>) {
@@ -81,7 +82,7 @@ export default function PrescriptionShow({ visit, record, medications }: Prescri
     }
 
     function addMed() {
-        setMedRows((prev) => [...prev, { key: uid(), medication_id: null, name: '', quantity: '1', signa: '3x1' }]);
+        setMedRows((prev) => [...prev, { key: uid(), medication_id: null, name: '', quantity: '1', signa: '' }]);
     }
 
     function updateCompound(key: string, patch: Partial<CompoundRow>) {
@@ -94,7 +95,7 @@ export default function PrescriptionShow({ visit, record, medications }: Prescri
             {
                 key: uid(),
                 mf_pulv: '',
-                signa: '3x1',
+                signa: '',
                 items: [{ key: uid(), medication_id: null, name: '', quantity: '1' }],
             },
         ]);
@@ -135,6 +136,9 @@ export default function PrescriptionShow({ visit, record, medications }: Prescri
     }
 
     function save(finish: boolean) {
+        const missing = medRows.some((row) => row.name.trim() && !row.signa.trim());
+        setSignaMissing(missing);
+        if (missing) return;
         setSaving(true);
         router.patch(
             `/visits/${visit.id}/prescription`,
@@ -334,7 +338,9 @@ export default function PrescriptionShow({ visit, record, medications }: Prescri
                                                 <Input
                                                     value={row.signa}
                                                     onChange={(e) => updateMed(row.key, { signa: e.target.value })}
-                                                    placeholder="3x1"
+                                                    required
+                                                    aria-invalid={signaMissing && !row.signa.trim()}
+                                                    placeholder="mis. 3x1"
                                                 />
                                             </TableCell>
                                             <TableCell>
@@ -354,6 +360,11 @@ export default function PrescriptionShow({ visit, record, medications }: Prescri
                                 )}
                             </TableBody>
                         </Table>
+                        {signaMissing && (
+                            <p role="alert" className="text-sm text-destructive">
+                                Signa wajib diisi untuk setiap obat.
+                            </p>
+                        )}
                     </CardContent>
                 </Card>
 

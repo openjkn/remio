@@ -1,9 +1,10 @@
 import { Form, router } from '@inertiajs/react';
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { LogIn, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { FormField } from '@/components/common/form-field';
 import { PaginationBar } from '@/components/common/pagination-bar';
+import { RegionFields } from '@/components/common/region-fields';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,16 +14,25 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { AppLayout } from '@/layouts/app/app-layout';
-import type { ClinicOption, DoctorProfile, Paginated, Specialist } from '@/types';
+import type { ClinicOption, DoctorProfile, Paginated, Province, Regency, Specialist } from '@/types';
 
 interface DoctorsIndexProps {
     doctors: Paginated<DoctorProfile>;
     specialists: Specialist[];
     clinics: ClinicOption[];
+    provinces: Province[];
+    regencies: Regency[];
     filters: { q?: string };
 }
 
-export default function AdminDoctors({ doctors, specialists, clinics, filters }: DoctorsIndexProps) {
+export default function AdminDoctors({
+    doctors,
+    specialists,
+    clinics,
+    provinces,
+    regencies,
+    filters,
+}: DoctorsIndexProps) {
     const [q, setQ] = useState(filters.q ?? '');
     const [sheetOpen, setSheetOpen] = useState(false);
     const [editing, setEditing] = useState<DoctorProfile | null>(null);
@@ -44,7 +54,12 @@ export default function AdminDoctors({ doctors, specialists, clinics, filters }:
 
     function handleDelete(doctor: DoctorProfile) {
         const label = doctor.user?.name ?? `#${doctor.id}`;
-        if (!window.confirm(`Hapus profil dokter "${label}"?`)) return;
+        if (
+            !window.confirm(
+                `Nonaktifkan dokter "${label}"? Dokter tidak dapat masuk lagi, tetapi datanya tetap tersimpan.`,
+            )
+        )
+            return;
         router.delete(`/admin/doctors/${doctor.id}`, { preserveScroll: true });
     }
 
@@ -129,6 +144,16 @@ export default function AdminDoctors({ doctors, specialists, clinics, filters }:
                                                 </TableCell>
                                                 <TableCell>
                                                     <div className="flex justify-end gap-1.5">
+                                                        <Button
+                                                            size="icon-xs"
+                                                            variant="outline"
+                                                            title="Simulasi sebagai dokter ini"
+                                                            onClick={() =>
+                                                                router.post(`/admin/doctors/${doctor.id}/simulation`)
+                                                            }
+                                                        >
+                                                            <LogIn />
+                                                        </Button>
                                                         <Button
                                                             size="icon-xs"
                                                             variant="outline"
@@ -319,6 +344,12 @@ export default function AdminDoctors({ doctors, specialists, clinics, filters }:
                                                         }
                                                     />
                                                 </FormField>
+                                                <RegionFields
+                                                    provinces={provinces}
+                                                    regencies={regencies}
+                                                    profile={editing}
+                                                    errors={errors}
+                                                />
                                                 <FormField label="Alumni" htmlFor="edit_doctor_alumni">
                                                     <Input
                                                         id="edit_doctor_alumni"

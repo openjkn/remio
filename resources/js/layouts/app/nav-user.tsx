@@ -27,6 +27,7 @@ export function NavUser() {
     const { isMobile } = useSidebar();
     const { props } = usePage<SharedProps>();
     const user = props.auth?.user;
+    const simulating = Boolean(props.auth?.simulating);
 
     if (!user) {
         return null;
@@ -53,7 +54,10 @@ export function NavUser() {
                             <AvatarFallback className="rounded-lg">{getInitials(user.name)}</AvatarFallback>
                         </Avatar>
                         <div className="grid flex-1 text-left text-sm leading-tight">
-                            <span className="truncate font-semibold">{user.name}</span>
+                            <span className="truncate font-semibold">
+                                {user.name}
+                                {simulating && ' (simulasi)'}
+                            </span>
                             <span className="truncate text-xs text-muted-foreground">{user.email}</span>
                         </div>
                         <ChevronsUpDown className="ml-auto size-4" />
@@ -94,6 +98,12 @@ export function NavUser() {
                             </DropdownMenuItem>
                         </DropdownMenuGroup>
                         <DropdownMenuSeparator />
+                        {simulating && (
+                            <DropdownMenuItem onClick={() => router.delete('/simulation')}>
+                                <LogOut />
+                                Keluar dari Simulasi
+                            </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem onClick={handleLogout} variant="destructive">
                             <LogOut />
                             Keluar

@@ -67,7 +67,7 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("soap-templates/Index", inertia.Props{
-		"templates": templates,
+		"templates": templates.WithQueryString(),
 		"filters":   filters,
 	})
 }

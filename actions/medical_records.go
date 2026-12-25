@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"regexp"
 	"strings"
@@ -197,6 +198,11 @@ func UpdateMedicalRecord(ctx context.Context, user *models.User, record *models.
 		return err
 	}
 
+	specialtyData := mergeSpecialtyData(record.SpecialtyData, specialty, input.SpecialtyData)
+	if normalizeSpecialtyData(specialty, input.SpecialtyData) == nil && specialtyData != nil {
+		specialty = record.SpecialtyType
+	}
+
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		if err := updatePatientAllergies(ctx, resolvedPatientID, input); err != nil {
 			return err
@@ -219,7 +225,7 @@ func UpdateMedicalRecord(ctx context.Context, user *models.User, record *models.
 			"follow_up_advice":   optString(input.FollowUpAdvice),
 			"drug_allergies":     optString(recordAllergies(input)),
 			"specialty_type":     specialty,
-			"specialty_data":     normalizeSpecialtyData(specialty, input.SpecialtyData),
+			"specialty_data":     specialtyData,
 		}); err != nil {
 			return fmt.Errorf("update medical record: %w", err)
 		}
@@ -359,22 +365,34 @@ func recordAllergies(input MedicalRecordInput) string {
 	return input.DrugAllergies
 }
 
+var specialtyFields = map[string][]string{
+	models.SpecialtyDental: {"oklusi", "torus_palatinus", "torus_mandibularis", "palatum", "supernumerary_teeth", "diastema", "gigi_anomali", "lain_lain"},
+	models.SpecialtyObgyn:  {"hpth", "hpl", "mens_hari_ke", "usia_kehamilan"},
+}
+
+// mergeSpecialtyData keeps what another specialty recorded, since the editor's
+// form only shows the fields of their own.
+func mergeSpecialtyData(existing map[string]any, specialty string, data map[string]any) map[string]any {
+	merged := maps.Clone(existing)
+	if merged == nil {
+		merged = map[string]any{}
+	}
+	for _, key := range specialtyFields[specialty] {
+		delete(merged, key)
+	}
+	maps.Copy(merged, normalizeSpecialtyData(specialty, data))
+	if len(merged) == 0 {
+		return nil
+	}
+	return merged
+}
+
 func normalizeSpecialtyData(specialty string, data map[string]any) map[string]any {
 	if len(data) == 0 {
 		return nil
 	}
-	var allowed []string
-	switch specialty {
-	case models.SpecialtyDental:
-		allowed = []string{"oklusi", "torus_palatinus", "torus_mandibularis", "palatum", "supernumerary_teeth", "diastema", "gigi_anomali", "lain_lain"}
-	case models.SpecialtyObgyn:
-		allowed = []string{"hpth", "hpl", "mens_hari_ke", "usia_kehamilan"}
-	default:
-		allowed = []string{}
-	}
-
 	filtered := make(map[string]any)
-	for _, key := range allowed {
+	for _, key := range specialtyFields[specialty] {
 		if value, ok := data[key]; ok {
 			if str, ok := value.(string); ok {
 				str = strings.TrimSpace(str)
