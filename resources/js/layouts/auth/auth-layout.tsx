@@ -12,15 +12,18 @@ interface AuthLayoutProps {
     description?: string;
     children: ReactNode;
     footer?: ReactNode;
+    /** Shown over the bottom of the image column, which small screens hide. */
+    aside?: ReactNode;
 }
 
-export function AuthLayout({ title, heading, description, children, footer }: AuthLayoutProps) {
+export function AuthLayout({ title, heading, description, children, footer, aside }: AuthLayoutProps) {
     return (
         <>
             <Head title={title} />
             <div className="grid min-h-svh bg-background md:grid-cols-2 lg:grid-cols-3">
                 <div className="relative hidden overflow-hidden border-r border-border md:col-span-1 md:block lg:col-span-2">
                     <img src="/images/auth-bg.jpg" alt="REMIO" className="h-full w-full object-cover" />
+                    {aside && <div className="absolute bottom-8 left-8 w-full max-w-md pr-8">{aside}</div>}
                 </div>
 
                 <div className="flex flex-col justify-between p-6 sm:p-8 md:col-span-1">

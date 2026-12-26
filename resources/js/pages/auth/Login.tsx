@@ -28,7 +28,7 @@ function AnnouncementRotator({ announcements }: { announcements: Announcement[] 
     if (!current) return null;
 
     return (
-        <div className="rounded-lg border bg-muted/40 p-3 text-sm">
+        <div className="rounded-lg border bg-card p-4 text-sm shadow-sm">
             <p className="font-medium">{current.title}</p>
             <p className="mt-1 whitespace-pre-line text-muted-foreground">{current.body}</p>
         </div>
@@ -41,15 +41,8 @@ export default function Login({ canResetPassword = true, announcements = [] }: L
     return (
         <AuthLayout
             title="Masuk"
+            aside={announcements.length > 0 && <AnnouncementRotator announcements={announcements} />}
             heading="Masuk ke REMIO"
-            footer={
-                <span>
-                    Belum memiliki akun?{' '}
-                    <Link href="/register" className="font-medium text-primary hover:underline">
-                        Daftar REMIO
-                    </Link>
-                </span>
-            }
         >
             <div className="space-y-5">
                 <SocialLoginButtons label="Masuk dengan Google" />
@@ -116,11 +109,20 @@ export default function Login({ canResetPassword = true, announcements = [] }: L
                             <Button type="submit" className="w-full" disabled={processing}>
                                 {processing ? 'Memproses...' : 'MASUK'}
                             </Button>
+
+                            <p className="text-center text-sm text-muted-foreground">
+                                Belum memiliki akun?{' '}
+                                <Link href="/register" className="font-medium text-primary hover:underline">
+                                    Daftar REMIO
+                                </Link>
+                            </p>
                         </>
                     )}
                 </Form>
 
-                <AnnouncementRotator announcements={announcements} />
+                <div className="md:hidden">
+                    <AnnouncementRotator announcements={announcements} />
+                </div>
             </div>
         </AuthLayout>
     );
