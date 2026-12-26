@@ -28,6 +28,8 @@ export default function Register() {
             }
         >
             <div className="space-y-5">
+                <SocialLoginButtons label="Daftar dengan Google" />
+
                 <Form action="/register" method="post" className="space-y-4">
                     {({ errors, processing }) => (
                         <>
@@ -126,8 +128,6 @@ export default function Register() {
                         </>
                     )}
                 </Form>
-
-                <SocialLoginButtons label="Daftar dengan Google" />
             </div>
         </AuthLayout>
     );

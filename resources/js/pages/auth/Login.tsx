@@ -52,10 +52,17 @@ export default function Login({ canResetPassword = true, announcements = [] }: L
             }
         >
             <div className="space-y-5">
+                <SocialLoginButtons label="Masuk dengan Google" />
+
                 <Form action="/login" method="post" className="space-y-4">
                     {({ errors, processing }) => (
                         <>
-                            <FormField label="Email atau Username" htmlFor="login" error={errors.login}>
+                            <FormField
+                                className="gap-1.5"
+                                label="Email atau Username"
+                                htmlFor="login"
+                                error={errors.login}
+                            >
                                 <Input
                                     id="login"
                                     name="login"
@@ -67,7 +74,12 @@ export default function Login({ canResetPassword = true, announcements = [] }: L
                                 />
                             </FormField>
 
-                            <FormField label="Kata Sandi" htmlFor="password" error={errors.password}>
+                            <FormField
+                                className="gap-1.5"
+                                label="Kata Sandi"
+                                htmlFor="password"
+                                error={errors.password}
+                            >
                                 <Input
                                     id="password"
                                     name="password"
@@ -109,8 +121,6 @@ export default function Login({ canResetPassword = true, announcements = [] }: L
                 </Form>
 
                 <AnnouncementRotator announcements={announcements} />
-
-                <SocialLoginButtons label="Masuk dengan Google" />
             </div>
         </AuthLayout>
     );
