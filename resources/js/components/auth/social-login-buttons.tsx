@@ -1,5 +1,8 @@
+import { usePage } from '@inertiajs/react';
+
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import type { SharedProps } from '@/types';
 
 interface SocialLoginButtonsProps {
     label?: string;
@@ -29,6 +32,11 @@ function GoogleIcon() {
 }
 
 export function SocialLoginButtons({ label = 'Masuk dengan Google' }: SocialLoginButtonsProps) {
+    const { socialProviders } = usePage<SharedProps>().props;
+
+    // Without credentials the redirect route answers 404.
+    if (!socialProviders?.includes('google')) return null;
+
     return (
         <div className="space-y-4">
             <Button
