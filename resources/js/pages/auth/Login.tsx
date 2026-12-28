@@ -1,4 +1,5 @@
-import { Form, Link } from '@inertiajs/react';
+import { Form, Link, usePage } from '@inertiajs/react';
+import { ChevronDown } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { SocialLoginButtons } from '@/components/auth/social-login-buttons';
@@ -8,7 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { AuthLayout } from '@/layouts/auth/auth-layout';
-import type { Announcement } from '@/types';
+import type { Announcement, SharedProps } from '@/types';
 
 interface LoginProps {
     canResetPassword?: boolean;
@@ -37,6 +38,12 @@ function AnnouncementRotator({ announcements }: { announcements: Announcement[] 
 
 export default function Login({ canResetPassword = true, announcements = [] }: LoginProps) {
     const [remember, setRemember] = useState(true);
+    const [expanded, setExpanded] = useState(false);
+    const { socialProviders, errors: pageErrors } = usePage<SharedProps & { errors: Record<string, string> }>().props;
+
+    // Google leads when it is available, so the password form waits until asked for.
+    const showForm =
+        expanded || !socialProviders?.includes('google') || Boolean(pageErrors?.login || pageErrors?.password);
 
     return (
         <AuthLayout
@@ -47,78 +54,85 @@ export default function Login({ canResetPassword = true, announcements = [] }: L
             <div className="space-y-5">
                 <SocialLoginButtons label="Masuk dengan Google" />
 
-                <Form action="/login" method="post" className="space-y-4">
-                    {({ errors, processing }) => (
-                        <>
-                            <FormField
-                                className="gap-1.5"
-                                label="Email atau Username"
-                                htmlFor="login"
-                                error={errors.login}
-                            >
-                                <Input
-                                    id="login"
-                                    name="login"
-                                    type="text"
-                                    autoComplete="username"
-                                    autoFocus
-                                    required
-                                    placeholder="Email atau username"
-                                />
-                            </FormField>
-
-                            <FormField
-                                className="gap-1.5"
-                                label="Kata Sandi"
-                                htmlFor="password"
-                                error={errors.password}
-                            >
-                                <Input
-                                    id="password"
-                                    name="password"
-                                    type="password"
-                                    autoComplete="current-password"
-                                    required
-                                    placeholder="Kata sandi"
-                                />
-                            </FormField>
-
-                            <div className="flex items-center justify-between gap-2">
-                                <div className="flex items-center gap-2">
-                                    <input type="hidden" name="remember" value={remember ? 'true' : 'false'} />
-                                    <Checkbox
-                                        id="remember"
-                                        checked={remember}
-                                        onCheckedChange={(checked) => setRemember(checked === true)}
+                {showForm ? (
+                    <Form action="/login" method="post" className="space-y-4">
+                        {({ errors, processing }) => (
+                            <>
+                                <FormField
+                                    className="gap-1.5"
+                                    label="Email atau Username"
+                                    htmlFor="login"
+                                    error={errors.login}
+                                >
+                                    <Input
+                                        id="login"
+                                        name="login"
+                                        type="text"
+                                        autoComplete="username"
+                                        autoFocus
+                                        required
+                                        placeholder="Email atau username"
                                     />
-                                    <Label htmlFor="remember" className="font-normal text-muted-foreground">
-                                        Ingat saya
-                                    </Label>
+                                </FormField>
+
+                                <FormField
+                                    className="gap-1.5"
+                                    label="Kata Sandi"
+                                    htmlFor="password"
+                                    error={errors.password}
+                                >
+                                    <Input
+                                        id="password"
+                                        name="password"
+                                        type="password"
+                                        autoComplete="current-password"
+                                        required
+                                        placeholder="Kata sandi"
+                                    />
+                                </FormField>
+
+                                <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2">
+                                        <input type="hidden" name="remember" value={remember ? 'true' : 'false'} />
+                                        <Checkbox
+                                            id="remember"
+                                            checked={remember}
+                                            onCheckedChange={(checked) => setRemember(checked === true)}
+                                        />
+                                        <Label htmlFor="remember" className="font-normal text-muted-foreground">
+                                            Ingat saya
+                                        </Label>
+                                    </div>
+
+                                    {canResetPassword && (
+                                        <Link
+                                            href="/forgot-password"
+                                            className="text-xs text-muted-foreground hover:text-primary hover:underline"
+                                        >
+                                            Lupa kata sandi?
+                                        </Link>
+                                    )}
                                 </div>
 
-                                {canResetPassword && (
-                                    <Link
-                                        href="/forgot-password"
-                                        className="text-xs text-muted-foreground hover:text-primary hover:underline"
-                                    >
-                                        Lupa kata sandi?
-                                    </Link>
-                                )}
-                            </div>
+                                <Button type="submit" className="w-full" disabled={processing}>
+                                    {processing ? 'Memproses...' : 'MASUK'}
+                                </Button>
+                            </>
+                        )}
+                    </Form>
+                ) : (
+                    <Button variant="ghost" className="w-full" onClick={() => setExpanded(true)}>
+                        Masuk dengan email atau username
+                        <ChevronDown />
+                    </Button>
+                )}
 
-                            <Button type="submit" className="w-full" disabled={processing}>
-                                {processing ? 'Memproses...' : 'MASUK'}
-                            </Button>
-
-                            <p className="text-center text-sm text-muted-foreground">
-                                Belum memiliki akun?{' '}
-                                <Link href="/register" className="font-medium text-primary hover:underline">
-                                    Daftar REMIO
-                                </Link>
-                            </p>
-                        </>
-                    )}
-                </Form>
+                <p className="text-center text-sm text-muted-foreground">
+                    Belum memiliki akun?{' '}
+                    <Link href="/register" className="font-medium text-primary hover:underline">
+                        Daftar REMIO
+                    </Link>
+                </p>
 
                 <div className="md:hidden">
                     <AnnouncementRotator announcements={announcements} />
